@@ -1,0 +1,16 @@
+{
+  "name": "learnsphere-monorepo",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "dev": "concurrently -n learnsphere,openlab,verifylab -c blue,green,magenta \"npm:dev -w apps/learnsphere\" \"npm:dev -w apps/openlab\" \"npm:dev -w apps/verifylab\"",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "keys": "node scripts/gen-keys.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "typescript": "^5.7.0"
+  }
+}
