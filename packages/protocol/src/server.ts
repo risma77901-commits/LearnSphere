@@ -11,8 +11,8 @@ type Handlers = {
 };
 
 /**
- * Router generik untuk endpoint agent (POST /api/agent).
- * Memvalidasi envelope + payload, memanggil handler, menandatangani payload balasan.
+ * Generic router for an agent endpoint (POST /api/agent).
+ * Validates envelope + payload, calls the handler, signs the reply payload.
  */
 export async function handleAgentRequest(
   req: Request,
@@ -24,7 +24,7 @@ export async function handleAgentRequest(
   try {
     raw = await req.json();
   } catch {
-    return Response.json(buildError(self, "unknown", "bad_json", "Body bukan JSON"), { status: 400 });
+    return Response.json(buildError(self, "unknown", "bad_json", "Body is not JSON"), { status: 400 });
   }
   const parsed = AgentMessage.safeParse(raw);
   if (!parsed.success) {
@@ -32,7 +32,7 @@ export async function handleAgentRequest(
   }
   const msg = parsed.data;
   if (msg.to !== self) {
-    return Response.json(buildError(self, msg.messageId, "wrong_recipient", `Pesan untuk ${msg.to}`), { status: 400 });
+    return Response.json(buildError(self, msg.messageId, "wrong_recipient", `Message is addressed to ${msg.to}`), { status: 400 });
   }
   const handler = handlers[msg.intent] as ((p: unknown, m: AgentMessage) => unknown) | undefined;
   if (!handler) {

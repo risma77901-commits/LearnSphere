@@ -14,7 +14,7 @@ import { OPENLAB_URL, VERIFYLAB_URL } from "./config";
 import { addTrace, saveSession } from "./store";
 import type { LearningSession, Provenance } from "./types";
 
-/** Panggil agent lain + catat ke trace (berhasil maupun gagal). */
+/** Call another agent + record it in the trace (success or failure). */
 async function call<I extends Intent>(
   s: LearningSession,
   to: AgentId,
@@ -47,7 +47,7 @@ async function call<I extends Intent>(
 
 export async function startSession(competencyId: string): Promise<LearningSession> {
   const c = findCompetency(competencyId);
-  if (!c) throw new Error("Kompetensi tidak dikenal");
+  if (!c) throw new Error("Unknown competency");
   const competency = { id: c.id, title: c.title };
   const s = {
     id: newId("ses"),
@@ -59,7 +59,7 @@ export async function startSession(competencyId: string): Promise<LearningSessio
     trace: [],
   } as unknown as LearningSession;
 
-  const { payload } = await call(s, "openlab", "activity.request", "Siswa memilih kompetensi; butuh materi + simulasi dari penyedia.", {
+  const { payload } = await call(s, "openlab", "activity.request", "Student picked a competency; needs material + a simulation from the content provider.", {
     competency,
     level: "initial",
   });
@@ -69,7 +69,7 @@ export async function startSession(competencyId: string): Promise<LearningSessio
   return s;
 }
 
-/** Jalankan langkah orkestrasi lalu simpan sesi (termasuk trace error bila gagal). */
+/** Run an orchestration step, then save the session (including the error trace on failure). */
 export async function withSave(s: LearningSession, step: () => Promise<void>) {
   try {
     await step();
@@ -79,14 +79,14 @@ export async function withSave(s: LearningSession, step: () => Promise<void>) {
 }
 
 export async function submitPractice(s: LearningSession, sub: Omit<PracticeSubmit, "activityId">) {
-  const { payload: result } = await call(s, "openlab", "practice.submit", "Siswa selesai latihan; minta OpenLab menilai latihan dengan kuncinya sendiri.", {
+  const { payload: result } = await call(s, "openlab", "practice.submit", "Student finished practice; ask OpenLab to check it with its own answer keys.", {
     ...sub,
     activityId: s.activity.activityId,
   });
   s.practiceResult = result;
-  s.passport.evidence.push({ label: `Hasil latihan ${result.correct}/${result.total} (${s.activity.level})`, href: `/learn/${s.id}#practice` });
+  s.passport.evidence.push({ label: `Practice result ${result.correct}/${result.total} (${s.activity.level})`, href: `/learn/${s.id}#practice` });
 
-  // Hanya ringkasan yang dikirim ke VerifyLab — tanpa kunci jawaban / feedback OpenLab.
+  // Only a summary goes to VerifyLab — no OpenLab answer keys or feedback.
   const activitySummary: ActivitySummary = {
     activityId: s.activity.activityId,
     level: s.activity.level,
@@ -94,7 +94,7 @@ export async function submitPractice(s: LearningSession, sub: Omit<PracticeSubmi
     boundariesExplored: [...new Set(sub.interactions?.map((i) => i.boundary) ?? [])],
     practiceScore: { correct: result.correct, total: result.total },
   };
-  const { payload: sc } = await call(s, "verifylab", "assessment.scenarios", "Latihan selesai; minta evaluator independen membuat skenario transfer baru.", {
+  const { payload: sc } = await call(s, "verifylab", "assessment.scenarios", "Practice done; ask the independent evaluator for new transfer scenarios.", {
     competency: s.competency,
     activitySummary,
   });
@@ -102,23 +102,23 @@ export async function submitPractice(s: LearningSession, sub: Omit<PracticeSubmi
   s.stage = "assessment";
 }
 
-/** Cek asal-usul hasil: kunci dari agent card VerifyLab, keyId cocok, tanda tangan valid, asesor sesuai. */
+/** Check result provenance: key from VerifyLab's agent card, matching keyId, valid signature, expected assessor. */
 async function checkProvenance(signed: SignedAssessmentResult, assessmentId: string): Promise<Provenance> {
   const card = await fetchAgentCard(VERIFYLAB_URL);
   const key = card.publicKeys.find((k) => k.keyId === signed.signature.keyId);
   const checks = [
-    { name: "keyId terdaftar di agent card VerifyLab", ok: !!key },
-    { name: "Tanda tangan Ed25519 valid", ok: !!key && verifyPayload(signed.result, signed.signature, key.publicKey) },
-    { name: "Asesor = VerifyLab yang dipanggil", ok: signed.result.assessor.agentId === card.id && signed.result.assessor.url === card.url },
-    { name: "assessmentId sesuai permintaan", ok: signed.result.assessmentId === assessmentId },
+    { name: "keyId is listed in VerifyLab's agent card", ok: !!key },
+    { name: "Ed25519 signature is valid", ok: !!key && verifyPayload(signed.result, signed.signature, key.publicKey) },
+    { name: "Assessor = the VerifyLab we called", ok: signed.result.assessor.agentId === card.id && signed.result.assessor.url === card.url },
+    { name: "assessmentId matches the request", ok: signed.result.assessmentId === assessmentId },
   ];
   return { verified: checks.every((c) => c.ok), keyId: signed.signature.keyId, checkedAt: new Date().toISOString(), checks };
 }
 
 export async function submitEssays(s: LearningSession, answers: { scenarioId: string; essay: string }[]) {
-  if (!s.assessment) throw new Error("Belum ada asesmen");
+  if (!s.assessment) throw new Error("No assessment yet");
   const assessmentId = s.assessment.assessmentId;
-  const { payload: signed } = await call(s, "verifylab", "assessment.grade", "Siswa mengirim esai; minta penilaian rubrik + hasil bertanda tangan.", {
+  const { payload: signed } = await call(s, "verifylab", "assessment.grade", "Student submitted essays; request rubric grading + a signed result.", {
     assessmentId,
     answers,
   });
@@ -129,11 +129,11 @@ export async function submitEssays(s: LearningSession, answers: { scenarioId: st
     from: "learnsphere",
     to: "verifylab",
     intent: "provenance.check",
-    reason: "Sebelum memperbarui Passport, pastikan hasil benar-benar dari VerifyLab dan tidak diubah.",
+    reason: "Before updating the Passport, make sure the result really comes from VerifyLab and was not altered.",
     status: provenance.verified ? "ok" : "error",
     detail: provenance.checks.map((c) => `${c.ok ? "✓" : "✗"} ${c.name}`).join("\n"),
   });
-  if (!provenance.verified) throw new Error("Hasil asesmen gagal verifikasi asal-usul; Passport tidak diubah.");
+  if (!provenance.verified) throw new Error("Assessment result failed provenance verification; Passport not updated.");
 
   s.attempts += 1;
   s.passport = {
@@ -142,25 +142,25 @@ export async function submitEssays(s: LearningSession, answers: { scenarioId: st
     result: signed.result,
     signature: signed.signature,
     provenance,
-    evidence: [...s.passport.evidence, { label: `Asesmen ${assessmentId} (${signed.result.score}/${signed.result.maxScore})`, href: `/passport/${s.id}` }],
+    evidence: [...s.passport.evidence, { label: `Assessment ${assessmentId} (${signed.result.score}/${signed.result.maxScore})`, href: `/passport/${s.id}` }],
   };
 
   if (signed.result.status === "mastered") {
     s.stage = "done";
-    addTrace(s, { kind: "decision", from: "learnsphere", to: "learnsphere", intent: "passport.update", reason: "VerifyLab menyatakan tuntas → Passport: Mastered.", status: "ok" });
+    addTrace(s, { kind: "decision", from: "learnsphere", to: "learnsphere", intent: "passport.update", reason: "VerifyLab reports mastery → Passport: Mastered.", status: "ok" });
     return;
   }
 
-  // Keputusan otonom: belum tuntas → langsung minta remedial ke OpenLab, tanpa menunggu siswa/guru.
+  // Autonomous decision: not mastered → request remedial from OpenLab right away, without waiting for student/teacher.
   addTrace(s, {
     kind: "decision",
     from: "learnsphere",
     to: "openlab",
     intent: "decide.remedial",
-    reason: `Belum tuntas (${signed.result.score}/${signed.result.maxScore}). LearnSphere memutuskan otomatis meminta remedial berdasarkan celah: ${signed.result.gaps.join("; ")}`,
+    reason: `Not mastered yet (${signed.result.score}/${signed.result.maxScore}). LearnSphere automatically requests remedial work targeting these gaps: ${signed.result.gaps.join("; ")}`,
     status: "ok",
   });
-  const { payload: remedial } = await call(s, "openlab", "activity.request", "Remedial otomatis untuk menutup celah yang ditemukan VerifyLab.", {
+  const { payload: remedial } = await call(s, "openlab", "activity.request", "Automatic remedial to close the gaps VerifyLab found.", {
     competency: s.competency,
     level: "remedial",
     gaps: signed.result.gaps,

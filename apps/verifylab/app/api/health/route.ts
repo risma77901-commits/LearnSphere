@@ -11,6 +11,6 @@ export function GET() {
     selfUrl: SELF_URL,
     storage: storageBackend(),
     keyId: keys().keyId,
-    graders: [...chain, "stub-keyword (cadangan)"],
+    graders: [...chain, "stub-keyword (fallback)"],
   });
 }

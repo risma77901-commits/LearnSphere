@@ -2,7 +2,7 @@ import { PracticeSubmit } from "@learnsphere/protocol";
 import { submitPractice, withSave } from "@/lib/orchestrator";
 import { getSession } from "@/lib/store";
 
-/** Penilaian LLM bisa butuh beberapa detik; batas aman untuk Vercel Hobby. */
+/** LLM grading can take several seconds; safe limit for Vercel Hobby. */
 export const maxDuration = 60;
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {

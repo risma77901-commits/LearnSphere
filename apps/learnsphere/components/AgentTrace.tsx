@@ -1,15 +1,15 @@
 import type { TraceEvent } from "@/lib/types";
 
 const AGENTS = {
-  learnsphere: { label: "LearnSphere", color: "#3b5bdb", role: "koordinator" },
-  openlab: { label: "OpenLab", color: "#2b8a3e", role: "penyedia materi" },
-  verifylab: { label: "VerifyLab", color: "#ae3ec9", role: "evaluator independen" },
+  learnsphere: { label: "LearnSphere", color: "#3b5bdb", role: "coordinator" },
+  openlab: { label: "OpenLab", color: "#2b8a3e", role: "content provider" },
+  verifylab: { label: "VerifyLab", color: "#ae3ec9", role: "independent evaluator" },
 } as const;
 
 const KIND = {
-  call: { label: "Panggilan", icon: "→" },
-  decision: { label: "Keputusan otonom", icon: "◆" },
-  verify: { label: "Verifikasi", icon: "✓" },
+  call: { label: "Call", icon: "→" },
+  decision: { label: "Autonomous decision", icon: "◆" },
+  verify: { label: "Verification", icon: "✓" },
 } as const;
 
 function Agent({ id }: { id: keyof typeof AGENTS }) {
@@ -17,7 +17,7 @@ function Agent({ id }: { id: keyof typeof AGENTS }) {
   return <b style={{ color: a.color }}>{a.label}</b>;
 }
 
-/** Agent Activity Trace: linimasa siapa memanggil siapa, mengapa, dan data apa yang dibagikan. */
+/** Agent Activity Trace: timeline of who called whom, why, and what data was shared. */
 export function AgentTrace({ events, pending }: { events: TraceEvent[]; pending?: string }) {
   return (
     <div className="card trace">
@@ -29,7 +29,7 @@ export function AgentTrace({ events, pending }: { events: TraceEvent[]; pending?
           </span>
         ))}
       </div>
-      {events.length === 0 && !pending && <p className="muted">Belum ada aktivitas.</p>}
+      {events.length === 0 && !pending && <p className="muted">No activity yet.</p>}
       <ol className="timeline">
         {events.map((e, idx) => {
           const k = KIND[e.kind];
@@ -42,33 +42,33 @@ export function AgentTrace({ events, pending }: { events: TraceEvent[]; pending?
             >
               <div className="ev-meta">
                 <span className="ev-kind">{k.icon} {k.label}</span>
-                <span>{new Date(e.at).toLocaleTimeString("id-ID")}</span>
+                <span>{new Date(e.at).toLocaleTimeString("en-GB")}</span>
                 {e.durationMs !== undefined && <span>{e.durationMs} ms</span>}
               </div>
               <div className="ev-head">
                 {e.kind === "decision" ? (
-                  <><Agent id={e.from} /> memutuskan</>
+                  <><Agent id={e.from} /> decides</>
                 ) : (
                   <><Agent id={e.from} /> → <Agent id={e.to} /></>
                 )}{" "}
                 <code>{e.intent}</code>{" "}
-                <span className={`badge ${e.status === "ok" ? "ok" : "no"}`}>{e.status === "ok" ? "ok" : "gagal"}</span>
-                {e.signedBy && <span className="badge sig" title={e.signedBy}>bertanda tangan</span>}
+                <span className={`badge ${e.status === "ok" ? "ok" : "no"}`}>{e.status === "ok" ? "ok" : "failed"}</span>
+                {e.signedBy && <span className="badge sig" title={e.signedBy}>signed</span>}
               </div>
               <div className="ev-reason">{e.reason}</div>
               {e.detail && <pre className="ev-detail">{e.detail}</pre>}
               {(e.sent !== undefined || e.received !== undefined) && (
                 <details>
-                  <summary>Lihat data yang dipertukarkan</summary>
+                  <summary>Show exchanged data</summary>
                   {e.sent !== undefined && (
                     <>
-                      <div className="muted">Dikirim ke {AGENTS[e.to].label}:</div>
+                      <div className="muted">Sent to {AGENTS[e.to].label}:</div>
                       <pre>{JSON.stringify(e.sent, null, 2)}</pre>
                     </>
                   )}
                   {e.received !== undefined && (
                     <>
-                      <div className="muted">Diterima:</div>
+                      <div className="muted">Received:</div>
                       <pre>{JSON.stringify(e.received, null, 2)}</pre>
                     </>
                   )}

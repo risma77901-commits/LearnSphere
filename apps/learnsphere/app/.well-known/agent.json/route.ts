@@ -9,12 +9,12 @@ export function GET() {
     protocol: PROTOCOL_VERSION,
     id: "learnsphere",
     name: "LearnSphere",
-    description: "Agent koordinator belajar: satu-satunya UI siswa, mengorkestrasi OpenLab & VerifyLab, menyimpan Learning Passport.",
+    description: "Learning coordinator agent: the only student UI; orchestrates OpenLab & VerifyLab and keeps the Learning Passport.",
     url: SELF_URL,
     endpoint: `${SELF_URL}/api/agent`,
     intents: [],
     publicKeys: [{ keyId: k.keyId, alg: "Ed25519", publicKey: k.publicKeyB64 }],
-    policies: ["Hanya mengirim kompetensi + ringkasan aktivitas ke evaluator.", "Memverifikasi tanda tangan sebelum memperbarui Passport."],
+    policies: ["Sends only the competency + an activity summary to the evaluator.", "Verifies signatures before updating the Passport."],
   };
   return Response.json(card, { headers: { "access-control-allow-origin": "*" } });
 }

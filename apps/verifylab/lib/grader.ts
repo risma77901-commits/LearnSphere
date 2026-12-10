@@ -5,36 +5,36 @@ import { SELF_URL } from "./config";
 import type { EssayToGrade, LlmGrade } from "./grading-prompt";
 import { providerChain } from "./providers";
 
-/** Skor per skenario: [boundary, quake, reasoning] + alasan per kriteria. */
+/** Per-scenario score: [boundary, quake, reasoning] + reasoning per criterion. */
 interface ScenarioScore {
   scores: number[];
   reasons: string[];
 }
 
 /**
- * Penilai CADANGAN berbasis kata kunci: dipakai bila Claude tidak aktif atau gagal,
- * agar demo tetap berjalan tanpa API key.
+ * FALLBACK keyword grader: used when no LLM is configured or all LLM calls fail,
+ * so the demo always works without any API key.
  */
 function stubScore(essay: string, expect: { boundary: string; depth: string }): ScenarioScore & { gaps: string[] } {
   const t = essay.toLowerCase();
   const gaps: string[] = [];
 
-  const boundaryOk = t.includes(expect.boundary) || (expect.boundary === "konvergen" && /subduksi|menunjam/.test(t));
-  const boundary = boundaryOk ? 4 : /konvergen|divergen|transform/.test(t) ? 1 : 0;
-  if (!boundaryOk) gaps.push(`Belum tepat mengidentifikasi batas ${expect.boundary}`);
+  const boundaryOk = t.includes(expect.boundary) || (expect.boundary === "convergent" && /subduct|sinks|sinking/.test(t));
+  const boundary = boundaryOk ? 4 : /convergent|divergent|transform/.test(t) ? 1 : 0;
+  if (!boundaryOk) gaps.push(`Does not yet identify the ${expect.boundary} boundary correctly`);
 
   const depthOk = t.includes(expect.depth);
-  const quake = depthOk ? (/kedalaman|fokus|km/.test(t) ? 4 : 3) : /gempa/.test(t) ? 1 : 0;
-  if (!depthOk) gaps.push(`Belum menjelaskan mengapa gempa di batas ${expect.boundary} bersifat ${expect.depth}`);
+  const quake = depthOk ? (/depth|focus|foci|km/.test(t) ? 4 : 3) : /earthquake|quake/.test(t) ? 1 : 0;
+  if (!depthOk) gaps.push(`Does not yet explain why earthquakes at a ${expect.boundary} boundary are ${expect.depth}`);
 
-  const causal = (t.match(/karena|sehingga|akibat|menyebabkan|maka/g) ?? []).length;
+  const causal = (t.match(/because|so that|therefore|causes|caused|leads to|as a result|which means/g) ?? []).length;
   const reasoning = Math.round(Math.min(4, causal * 1.5 + (t.length > 200 ? 1 : 0)));
-  if (reasoning < 2) gaps.push("Penalaran sebab-akibat masih kurang eksplisit");
+  if (reasoning < 2) gaps.push("Cause-and-effect reasoning is not yet explicit");
 
   const reasons = [
-    boundaryOk ? "Jenis batas teridentifikasi." : "Jenis batas belum tepat.",
-    depthOk ? "Karakter gempa disebutkan." : "Karakter gempa belum dijelaskan.",
-    reasoning >= 2 ? "Ada penalaran sebab-akibat." : "Sebab-akibat belum eksplisit.",
+    boundaryOk ? "Boundary type identified." : "Boundary type not yet correct.",
+    depthOk ? "Earthquake character stated." : "Earthquake character not yet explained.",
+    reasoning >= 2 ? "Shows cause-and-effect reasoning." : "Cause and effect not yet explicit.",
   ];
   return { scores: [boundary, quake, reasoning], reasons, gaps };
 }
@@ -44,7 +44,7 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 
 export async function grade(req: GradeRequest): Promise<AssessmentResult> {
   const record = await assessments.get(req.assessmentId);
-  if (!record) throw new Error(`assessmentId tidak dikenal: ${req.assessmentId}`);
+  if (!record) throw new Error(`Unknown assessmentId: ${req.assessmentId}`);
 
   const items: EssayToGrade[] = record.scenarioIds.map((sid) => {
     const sc = SCENARIO_BANK.find((s) => s.id === sid)!;
@@ -62,7 +62,7 @@ export async function grade(req: GradeRequest): Promise<AssessmentResult> {
   let overall: string | undefined;
   let gradedBy: string;
 
-  // Coba penyedia LLM satu per satu; bila semua gagal → stub.
+  // Try each LLM provider in turn; if all fail → stub.
   let llm: LlmGrade | undefined;
   let llmName = "";
   for (const p of providerChain()) {
@@ -71,7 +71,7 @@ export async function grade(req: GradeRequest): Promise<AssessmentResult> {
       llmName = `${p.name}:${p.model}`;
       break;
     } catch (e) {
-      console.warn(`[verifylab] Penilai ${p.name} gagal, mencoba berikutnya:`, e);
+      console.warn(`[verifylab] Grader ${p.name} failed, trying the next one:`, e);
     }
   }
 
@@ -100,12 +100,12 @@ export async function grade(req: GradeRequest): Promise<AssessmentResult> {
       criterion: c.criterion,
       maxPoints: c.maxPoints,
       points: round1(avg),
-      reasoning: perScenario.map((s, j) => (n > 1 ? `Skenario ${j + 1}: ${s.reasons[i]}` : s.reasons[i])).join(" "),
+      reasoning: perScenario.map((s, j) => (n > 1 ? `Scenario ${j + 1}: ${s.reasons[i]}` : s.reasons[i])).join(" "),
     };
   });
   const score = round1(rubric.reduce((a, r) => a + r.points, 0));
   const maxScore = CRITERIA.reduce((a, c) => a + c.maxPoints, 0);
-  // Status ditentukan oleh ambang rubrik di kode, bukan oleh opini model.
+  // Status is decided in code from the rubric threshold, not by the model's opinion.
   const mastered = score >= maxScore * THRESHOLD;
 
   return {
@@ -120,8 +120,8 @@ export async function grade(req: GradeRequest): Promise<AssessmentResult> {
     reasoning:
       overall ??
       (mastered
-        ? "Siswa mampu mentransfer konsep batas lempeng ke konteks baru dan menjelaskan kedalaman gempa secara kausal."
-        : "Siswa belum konsisten menghubungkan jenis batas lempeng dengan kedalaman gempa pada konteks baru."),
+        ? "The student transfers plate-boundary concepts to new contexts and explains earthquake depth causally."
+        : "The student does not yet consistently link plate boundary type to earthquake depth in new contexts."),
     gaps: mastered ? [] : gaps,
     assessor: { agentId: "verifylab", url: SELF_URL },
     issuedAt: new Date().toISOString(),

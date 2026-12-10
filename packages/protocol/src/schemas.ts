@@ -2,7 +2,7 @@ import { z } from "zod";
 import { PROTOCOL_VERSION } from "./constants";
 
 /* ------------------------------------------------------------------ */
-/* Dasar                                                              */
+/* Basics                                                             */
 /* ------------------------------------------------------------------ */
 
 export const AgentId = z.enum(["learnsphere", "openlab", "verifylab"]);
@@ -16,9 +16,9 @@ export type Competency = z.infer<typeof Competency>;
 
 export const Signature = z.object({
   alg: z.literal("Ed25519"),
-  /** keyId harus cocok dengan salah satu kunci di agent card penanda tangan. */
+  /** keyId must match one of the keys in the signer's agent card. */
   keyId: z.string(),
-  /** base64 tanda tangan atas canonicalJson(payload). */
+  /** base64 signature over canonicalJson(payload). */
   value: z.string(),
 });
 export type Signature = z.infer<typeof Signature>;
@@ -28,10 +28,10 @@ export type Signature = z.infer<typeof Signature>;
 /* ------------------------------------------------------------------ */
 
 export const Intent = z.enum([
-  "activity.request", // LearnSphere -> OpenLab: minta aktivitas belajar (awal / remedial)
-  "practice.submit", // LearnSphere -> OpenLab: kirim jawaban latihan, terima hasil latihan
-  "assessment.scenarios", // LearnSphere -> VerifyLab: minta 1–2 skenario transfer baru
-  "assessment.grade", // LearnSphere -> VerifyLab: kirim jawaban esai, terima hasil bertanda tangan
+  "activity.request", // LearnSphere -> OpenLab: request a learning activity (initial / remedial)
+  "practice.submit", // LearnSphere -> OpenLab: submit practice answers, receive practice result
+  "assessment.scenarios", // LearnSphere -> VerifyLab: request 1–2 new transfer scenarios
+  "assessment.grade", // LearnSphere -> VerifyLab: submit essay answers, receive a signed result
 ]);
 export type Intent = z.infer<typeof Intent>;
 
@@ -39,7 +39,7 @@ export type Intent = z.infer<typeof Intent>;
 export const ActivityRequest = z.object({
   competency: Competency,
   level: z.enum(["initial", "remedial"]),
-  /** Diisi saat remedial: celah pemahaman dari hasil VerifyLab. */
+  /** Set for remedial: understanding gaps reported by VerifyLab. */
   gaps: z.array(z.string()).default([]),
 });
 export type ActivityRequest = z.infer<typeof ActivityRequest>;
@@ -47,7 +47,7 @@ export type ActivityRequest = z.infer<typeof ActivityRequest>;
 export const PracticeQuestion = z.object({
   id: z.string(),
   prompt: z.string(),
-  choices: z.array(z.string()).optional(), // kosong = isian singkat
+  choices: z.array(z.string()).optional(), // empty = short answer
 });
 export type PracticeQuestion = z.infer<typeof PracticeQuestion>;
 
@@ -55,10 +55,10 @@ export const ActivityResponse = z.object({
   activityId: z.string(),
   level: z.enum(["initial", "remedial"]),
   title: z.string(),
-  /** Materi ringkas (markdown sederhana). */
+  /** Short learning material (simple markdown). */
   material: z.string(),
   simulation: z.object({
-    /** URL halaman simulasi yang bisa di-embed (iframe) oleh LearnSphere. */
+    /** URL of the simulation page LearnSphere can embed (iframe). */
     embedUrl: z.string().url(),
     description: z.string(),
   }),
@@ -68,7 +68,7 @@ export type ActivityResponse = z.infer<typeof ActivityResponse>;
 
 // practice.submit --------------------------------------------------------
 export const SimulationInteraction = z.object({
-  boundary: z.enum(["divergen", "konvergen", "transform"]),
+  boundary: z.enum(["divergent", "convergent", "transform"]),
   quakeType: z.string(),
   at: z.string(),
 });
@@ -86,22 +86,22 @@ export const PracticeResult = z.object({
   correct: z.number().int(),
   total: z.number().int(),
   feedback: z.array(z.object({ questionId: z.string(), correct: z.boolean(), note: z.string() })),
-  /** Ringkasan yang AMAN dibagikan ke pihak ketiga (tanpa kunci jawaban). */
+  /** Summary that is SAFE to share with third parties (no answer keys). */
   summary: z.string(),
 });
 export type PracticeResult = z.infer<typeof PracticeResult>;
 
 // assessment.* -----------------------------------------------------------
 /**
- * Ringkasan aktivitas yang boleh dilihat VerifyLab.
- * `.strict()` memastikan tidak ada field lain (mis. kunci jawaban OpenLab) yang ikut terkirim.
+ * Activity summary VerifyLab is allowed to see.
+ * `.strict()` guarantees no other field (e.g. OpenLab answer keys) can be sent along.
  */
 export const ActivitySummary = z
   .object({
     activityId: z.string(),
     level: z.enum(["initial", "remedial"]),
     topicsCovered: z.array(z.string()),
-    boundariesExplored: z.array(z.enum(["divergen", "konvergen", "transform"])),
+    boundariesExplored: z.array(z.enum(["divergent", "convergent", "transform"])),
     practiceScore: z.object({ correct: z.number().int(), total: z.number().int() }),
   })
   .strict();
@@ -138,7 +138,7 @@ export const RubricScore = z.object({
 });
 export type RubricScore = z.infer<typeof RubricScore>;
 
-/** Hasil asesmen. Seluruh objek ini (tanpa `signature`) yang ditandatangani VerifyLab. */
+/** Assessment result. VerifyLab signs this whole object (without `signature`). */
 export const AssessmentResult = z.object({
   assessmentId: z.string(),
   competency: Competency,
@@ -152,7 +152,7 @@ export const AssessmentResult = z.object({
   gaps: z.array(z.string()),
   assessor: z.object({ agentId: z.literal("verifylab"), url: z.string().url() }),
   issuedAt: z.string(),
-  /** Mesin penilai yang dipakai, mis. "claude-opus-5-5" atau "stub-keyword". */
+  /** Grading engine used, e.g. "gemini:gemini-3.8-flash" or "stub-keyword". */
   gradedBy: z.string(),
 });
 export type AssessmentResult = z.infer<typeof AssessmentResult>;
@@ -163,7 +163,7 @@ export const SignedAssessmentResult = z.object({
 });
 export type SignedAssessmentResult = z.infer<typeof SignedAssessmentResult>;
 
-/** Peta intent -> skema payload request & response. */
+/** Map of intent -> request & response payload schemas. */
 export const IntentSchemas = {
   "activity.request": { request: ActivityRequest, response: ActivityResponse },
   "practice.submit": { request: PracticeSubmit, response: PracticeResult },
@@ -181,7 +181,7 @@ export const AgentMessage = z.object({
   from: AgentId,
   to: AgentId,
   intent: Intent,
-  /** Alasan pemanggilan dalam bahasa manusia — ditampilkan di Agent Activity Trace. */
+  /** Human-readable reason for the call — shown in the Agent Activity Trace. */
   reason: z.string(),
   sentAt: z.string(),
   payload: z.unknown(),
@@ -197,7 +197,7 @@ export const AgentReply = z.object({
   sentAt: z.string(),
   payload: z.unknown(),
   error: z.object({ code: z.string(), message: z.string() }).optional(),
-  /** Tanda tangan penyedia atas canonicalJson(payload). */
+  /** Provider signature over canonicalJson(payload). */
   signature: Signature.optional(),
 });
 export type AgentReply = z.infer<typeof AgentReply>;
@@ -212,7 +212,7 @@ export const AgentCard = z.object({
   name: z.string(),
   description: z.string(),
   url: z.string().url(),
-  /** Endpoint tunggal yang menerima AgentMessage via POST. */
+  /** Single endpoint that accepts AgentMessage via POST. */
   endpoint: z.string().url(),
   intents: z.array(Intent),
   publicKeys: z.array(

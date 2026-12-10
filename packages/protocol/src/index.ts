@@ -1,4 +1,4 @@
-/** Entry server (Node). Untuk komponen client gunakan "@learnsphere/protocol/shared". */
+/** Server entry (Node). Client components should import "@learnsphere/protocol/shared". */
 export * from "./shared";
 export * from "./messaging";
 export * from "./signing";

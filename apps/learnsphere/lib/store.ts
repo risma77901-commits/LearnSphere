@@ -1,7 +1,7 @@
 import { createStore } from "@learnsphere/protocol";
 import type { LearningSession, TraceEvent } from "./types";
 
-/** Sesi belajar + Passport (Upstash Redis saat online, memori saat lokal). */
+/** Learning sessions + Passport (Upstash Redis when online, memory when local). */
 const sessions = createStore<LearningSession>("learnsphere:session");
 
 export const getSession = (id: string) => sessions.get(id);

@@ -1,139 +1,129 @@
-# Panduan Deploy Gratis — LearnSphere (3 situs)
+# Free Deployment Guide — LearnSphere (3 sites)
 
-Hasil akhir: tiga situs HTTPS publik yang bisa dibuka juri kapan saja, tanpa biaya.
+Result: three public HTTPS sites that judges can open at any time, at no cost.
 
-| Layanan | Untuk apa | Biaya |
+| Service | Used for | Cost |
 |---|---|---|
-| **GitHub** | Menyimpan kode; Vercel deploy dari sini | Gratis |
-| **Vercel (Hobby)** | Hosting 3 app Next.js, masing-masing domain `*.vercel.app` sendiri | Gratis |
-| **Upstash Redis** | Menyimpan sesi, Passport, aktivitas, asesmen (1 database dipakai bersama) | Gratis (500 ribu perintah/bulan, 250 MB) |
-| **Google AI Studio (Gemini)** | Penilai esai utama di VerifyLab | Gratis (free tier, ada batas per menit/hari) |
-| **Groq** *(opsional, disarankan)* | Penilai cadangan bila kuota Gemini habis | Gratis (free tier) |
+| **GitHub** | Hosts the code; Vercel deploys from it | Free |
+| **Vercel (Hobby)** | Hosts the 3 Next.js apps, each on its own `*.vercel.app` domain | Free |
+| **Upstash Redis** | Stores sessions, Passports, activities, assessments (one shared database) | Free (500K commands/month, 250 MB) |
+| **Google AI Studio (Gemini)** | Main essay grader in VerifyLab | Free tier (per-minute/per-day limits) |
+| **Groq** *(optional, recommended)* | Backup grader if the Gemini quota runs out | Free tier |
 
-Kalau semua penilai LLM gagal, VerifyLab otomatis memakai penilai stub kata kunci, jadi demo tidak pernah macet.
+If every LLM grader fails, VerifyLab falls back to the keyword stub, so the demo never gets stuck.
 
-> Kenapa tidak Ollama lokal? Ollama berjalan di laptop sendiri, jadi juri tidak bisa mengaksesnya
-> saat laptop mati. Gemini/Groq gratis dan berjalan online.
+> Why not a local Ollama? Ollama runs on your own laptop, so judges cannot reach it when the laptop is off.
+> Gemini and Groq are free and run online.
 
 ---
 
-## 0. Yang perlu disiapkan (sekali saja)
+## 0. One-time setup
 
-1. Akun **GitHub**: https://github.com/signup
-2. Akun **Vercel**: https://vercel.com/signup → pilih *Continue with GitHub*, paket **Hobby**.
-3. Akun **Upstash**: https://console.upstash.com (bisa login dengan GitHub/Google).
-4. API key **Gemini**: buka https://aistudio.google.com/apikey → *Create API key*. Simpan.
-5. *(Opsional)* API key **Groq**: https://console.groq.com/keys → *Create API Key*. Simpan.
-6. Node.js 20+ di laptop (untuk menjalankan `npm run keys`).
+1. A **GitHub** account: https://github.com/signup
+2. A **Vercel** account: https://vercel.com/signup → *Continue with GitHub*, **Hobby** plan.
+3. An **Upstash** account: https://console.upstash.com (sign in with GitHub or Google).
+4. A **Gemini** API key: https://aistudio.google.com/apikey → *Create API key*. Keep it.
+5. *(Optional)* A **Groq** API key: https://console.groq.com/keys → *Create API Key*. Keep it.
+6. Node.js 20+ on your laptop (to run `npm run keys`).
 
-## 1. Upload kode ke GitHub
+## 1. Code on GitHub
 
-1. Buat repository baru (boleh private), misalnya `learnsphere`.
-2. Ekstrak zip, lalu dari folder `learnsphere`:
-   ```bash
-   git init
-   git add .
-   git commit -m "LearnSphere MVP"
-   git branch -M main
-   git remote add origin https://github.com/<username>/learnsphere.git
-   git push -u origin main
-   ```
-   (Atau pakai GitHub Desktop / upload lewat web.)
+The code is already in `risma77901-commits/learnsphere` (branch `main`).
 
-## 2. Buat database Upstash Redis
+## 2. Create the Upstash Redis database
 
-1. Di https://console.upstash.com → **Create Database** (Redis).
-2. Nama bebas (mis. `learnsphere`), region terdekat (mis. Singapore), paket **Free**.
-3. Buka database → bagian **REST API** → salin **UPSTASH_REDIS_REST_URL** dan **UPSTASH_REDIS_REST_TOKEN**.
+1. At https://console.upstash.com → **Create Database** (Redis).
+2. Any name (e.g. `learnsphere`), nearest region (e.g. Singapore), **Free** plan.
+3. Open the database → **REST API** section → copy **UPSTASH_REDIS_REST_URL** and **UPSTASH_REDIS_REST_TOKEN**.
 
-Ketiga app memakai database yang sama (datanya dipisah dengan prefix `learnsphere:`, `openlab:`, `verifylab:`).
+All three apps share this one database (data is separated by the prefixes `learnsphere:`, `openlab:`, `verifylab:`).
 
-## 3. Buat kunci tanda tangan untuk tiap agent
+## 3. Create a signing key for each agent
 
-Di laptop, dari folder proyek:
+On your laptop, from the project folder:
 ```bash
 npm install
 npm run keys -- --print
 ```
-Keluarannya tiga baris `AGENT_PRIVATE_KEY=...` (untuk learnsphere, openlab, verifylab). Simpan ketiganya.
-**Jangan dibagikan atau di-commit.** Kunci ini wajib di Vercel; tanpa itu app akan error dengan pesan yang jelas.
+It prints three `AGENT_PRIVATE_KEY=...` lines (for learnsphere, openlab, verifylab). Keep all three.
+**Do not share or commit them.** These keys are required on Vercel; without them the app fails with a clear error message.
 
-## 4. Deploy 3 project di Vercel
+## 4. Deploy the 3 projects on Vercel
 
-Ulangi langkah ini **tiga kali**, sekali per app. Urutan yang disarankan: **openlab → verifylab → learnsphere**
-(karena LearnSphere butuh URL dua app lainnya).
+Repeat this **three times**, once per app. Recommended order: **openlab → verifylab → learnsphere**
+(LearnSphere needs the URLs of the other two).
 
-1. https://vercel.com/new → **Import** repository `learnsphere`.
-2. **Project Name**: `learnsphere-openlab` (lalu `learnsphere-verifylab`, `learnsphere-app`). Nama ini jadi domain `https://<nama>.vercel.app`.
-3. **Root Directory** → **Edit** → pilih `apps/openlab` (lalu `apps/verifylab`, `apps/learnsphere`).
-4. Framework terdeteksi **Next.js**. Build & install command biarkan default.
-5. Buka **Environment Variables**, isi sesuai tabel di bawah.
-6. Klik **Deploy**.
+1. https://vercel.com/new → **Import** the `learnsphere` repository.
+2. **Project Name**: `learnsphere-openlab` (then `learnsphere-verifylab`, `learnsphere-app`). The name becomes the domain `https://<name>.vercel.app`.
+3. **Root Directory** → **Edit** → choose `apps/openlab` (then `apps/verifylab`, `apps/learnsphere`).
+4. The framework is detected as **Next.js**. Leave the build & install commands at their defaults.
+5. Open **Environment Variables** and fill them in from the tables below.
+6. Click **Deploy**.
 
 ### Environment variables per project
 
 **openlab** (`apps/openlab`)
 
-| Nama | Nilai |
+| Name | Value |
 |---|---|
-| `AGENT_PRIVATE_KEY` | kunci "openlab" dari langkah 3 |
-| `UPSTASH_REDIS_REST_URL` | dari langkah 2 |
-| `UPSTASH_REDIS_REST_TOKEN` | dari langkah 2 |
+| `AGENT_PRIVATE_KEY` | the "openlab" key from step 3 |
+| `UPSTASH_REDIS_REST_URL` | from step 2 |
+| `UPSTASH_REDIS_REST_TOKEN` | from step 2 |
 
 **verifylab** (`apps/verifylab`)
 
-| Nama | Nilai |
+| Name | Value |
 |---|---|
-| `AGENT_PRIVATE_KEY` | kunci "verifylab" dari langkah 3 |
-| `UPSTASH_REDIS_REST_URL` | dari langkah 2 |
-| `UPSTASH_REDIS_REST_TOKEN` | dari langkah 2 |
-| `GEMINI_API_KEY` | dari Google AI Studio |
-| `GROQ_API_KEY` | *(opsional)* dari Groq |
-| `VERIFYLAB_GRADER` | `auto` (urutan: Gemini → Groq → stub) |
+| `AGENT_PRIVATE_KEY` | the "verifylab" key from step 3 |
+| `UPSTASH_REDIS_REST_URL` | from step 2 |
+| `UPSTASH_REDIS_REST_TOKEN` | from step 2 |
+| `GEMINI_API_KEY` | from Google AI Studio |
+| `GROQ_API_KEY` | *(optional)* from Groq |
+| `VERIFYLAB_GRADER` | `auto` (order: Gemini → Groq → stub) |
 
 **learnsphere** (`apps/learnsphere`)
 
-| Nama | Nilai |
+| Name | Value |
 |---|---|
-| `AGENT_PRIVATE_KEY` | kunci "learnsphere" dari langkah 3 |
-| `UPSTASH_REDIS_REST_URL` | dari langkah 2 |
-| `UPSTASH_REDIS_REST_TOKEN` | dari langkah 2 |
-| `OPENLAB_URL` | `https://learnsphere-openlab.vercel.app` (domain produksi openlab, tanpa `/` di akhir) |
+| `AGENT_PRIVATE_KEY` | the "learnsphere" key from step 3 |
+| `UPSTASH_REDIS_REST_URL` | from step 2 |
+| `UPSTASH_REDIS_REST_TOKEN` | from step 2 |
+| `OPENLAB_URL` | `https://learnsphere-openlab.vercel.app` (openlab's production domain, no trailing `/`) |
 | `VERIFYLAB_URL` | `https://learnsphere-verifylab.vercel.app` |
 
-`PUBLIC_URL` tidak perlu diisi: app otomatis memakai domain produksi Vercel-nya. Isi hanya jika memakai domain sendiri.
+`PUBLIC_URL` is not needed: each app uses its Vercel production domain automatically. Set it only if you use a custom domain.
 
-> Mengubah environment variable setelah deploy? Buka project → **Deployments** → titik tiga di deployment terbaru → **Redeploy**.
+> Changed an environment variable after deploying? Open the project → **Deployments** → the three dots on the latest deployment → **Redeploy**.
 
-## 5. Cek hasil deploy
+## 5. Check the deployment
 
-Buka di browser (ganti dengan domainmu):
+Open in a browser (replace with your domains):
 
 - `https://learnsphere-openlab.vercel.app/api/health` → `"storage": "upstash"`
 - `https://learnsphere-verifylab.vercel.app/api/health` → `"storage": "upstash"`, `"graders": ["gemini:...", ...]`
-- `https://learnsphere-app.vercel.app/api/health` → `openlab.agentCard` dan `verifylab.agentCard` bernilai `"ok"`
+- `https://learnsphere-app.vercel.app/api/health` → `openlab.agentCard` and `verifylab.agentCard` are `"ok"`
 
-Lalu coba alurnya di `https://learnsphere-app.vercel.app`: pilih kompetensi → latihan → esai → Passport.
-Di Passport, baris **penilai** harus menunjukkan `gemini:...` (bukan `stub-keyword`) dan provenance **Terverifikasi**.
+Then try the flow at `https://learnsphere-app.vercel.app`: pick the competency → practice → essays → Passport.
+On the Passport, **graded by** should show `gemini:...` (not `stub-keyword`) and provenance should say **Verified**.
 
-## 6. Yang dikirim ke juri
+## 6. What to give the judges
 
-- Link utama: `https://learnsphere-app.vercel.app`
-- Agent card: `https://<tiap-domain>/.well-known/agent.json`
-- Link Passport dari sesi demo yang sudah selesai (tersimpan di Upstash selama 14 hari).
+- Main link: `https://learnsphere-app.vercel.app`
+- Agent cards: `https://<each-domain>/.well-known/agent.json`
+- The Passport link of a finished demo session (kept in Upstash for 14 days).
 
-## Masalah umum
+## Common problems
 
-| Gejala | Penyebab & solusi |
+| Symptom | Cause & fix |
 |---|---|
-| Error `AGENT_PRIVATE_KEY wajib diisi` | Env belum diisi di project itu → isi, lalu Redeploy. |
-| `/api/health` menunjukkan `"storage": "memory"` | Env Upstash belum diisi/tertukar → periksa nama & nilai, Redeploy. |
-| Provenance **gagal verifikasi** | `AGENT_PRIVATE_KEY` VerifyLab diganti setelah asesmen dibuat, atau `VERIFYLAB_URL` salah. |
-| Penilai selalu `stub-keyword` | `GEMINI_API_KEY` salah/kuota harian habis → tambahkan `GROQ_API_KEY` sebagai cadangan. |
-| LearnSphere: `Agent card ... HTTP 401/404` | `OPENLAB_URL`/`VERIFYLAB_URL` salah, atau memakai URL *preview* yang terkunci. Pakai domain produksi `*.vercel.app`. |
-| Build gagal "Cannot find module @learnsphere/protocol" | Pastikan Root Directory `apps/<nama>` dan opsi *Include files outside of the Root Directory* aktif (default aktif). |
+| Error `AGENT_PRIVATE_KEY is required` | The env var is missing in that project → add it, then Redeploy. |
+| `/api/health` shows `"storage": "memory"` | Upstash env vars missing or mixed up → check names & values, Redeploy. |
+| Provenance **verification failed** | VerifyLab's `AGENT_PRIVATE_KEY` changed after the assessment was created, or `VERIFYLAB_URL` is wrong. |
+| Grader is always `stub-keyword` | `GEMINI_API_KEY` is wrong or the daily quota is used up → add `GROQ_API_KEY` as a backup. |
+| LearnSphere: `Agent card ... HTTP 401/404` | `OPENLAB_URL`/`VERIFYLAB_URL` is wrong, or points at a protected *preview* URL. Use the `*.vercel.app` production domain. |
+| Build fails with "Cannot find module @learnsphere/protocol" | Make sure Root Directory is `apps/<name>` and *Include files outside of the Root Directory* is enabled (it is by default). |
 
-## Catatan privasi
+## Privacy note
 
-Free tier Gemini dan Groq boleh memakai data request untuk peningkatan layanan. Untuk demo hackathon ini aman
-(tidak ada login maupun data pribadi siswa), tetapi jangan masukkan data pribadi sungguhan.
+The Gemini and Groq free tiers may use request data to improve their services. That is fine for this hackathon demo
+(no login and no real student data), but do not enter real personal data.

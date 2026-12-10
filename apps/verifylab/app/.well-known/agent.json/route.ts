@@ -9,14 +9,14 @@ export function GET() {
     protocol: PROTOCOL_VERSION,
     id: "verifylab",
     name: "VerifyLab",
-    description: "Agent evaluator independen: membuat skenario transfer baru dan menilai esai dengan rubrik.",
+    description: "Independent evaluator agent: creates new transfer scenarios and grades essays against a rubric.",
     url: SELF_URL,
     endpoint: `${SELF_URL}/api/agent`,
     intents: ["assessment.scenarios", "assessment.grade"],
     publicKeys: [{ keyId: k.keyId, alg: "Ed25519", publicKey: k.publicKeyB64 }],
     policies: [
-      "Hanya menerima kompetensi + ringkasan aktivitas; tidak menerima kunci jawaban penyedia materi.",
-      "Setiap hasil asesmen ditandatangani Ed25519.",
+      "Accepts only the competency + an activity summary; never receives the content provider's answer keys.",
+      "Every assessment result is signed with Ed25519.",
     ],
   };
   return Response.json(card, { headers: { "access-control-allow-origin": "*" } });

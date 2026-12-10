@@ -25,13 +25,13 @@ export default function Home() {
   return (
     <main>
       <h1>LearnSphere</h1>
-      <p className="muted">Pilih kompetensi. LearnSphere akan mengoordinasikan agent penyedia materi dan agent evaluator untukmu.</p>
+      <p className="muted">Pick a competency. LearnSphere will coordinate the content-provider agent and the evaluator agent for you.</p>
       {COMPETENCIES.map((c) => (
         <div key={c.id} className="card">
           <div className="muted">{c.subject}</div>
           <h3>{c.title}</h3>
           <button className="btn" disabled={busy} onClick={() => start(c.id)}>
-            {busy ? "Menghubungi OpenLab…" : "Mulai belajar"}
+            {busy ? "Contacting OpenLab…" : "Start learning"}
           </button>
         </div>
       ))}

@@ -1,8 +1,8 @@
-// Membuat pasangan kunci Ed25519 per agent.
-//   npm run keys             → menulis apps/<agent>/.env.local (untuk lokal)
-//   npm run keys -- --print  → mencetak nilai AGENT_PRIVATE_KEY untuk ditempel di Vercel
-// Lokal: opsional (tanpa kunci, tiap agent membuat kunci sementara).
-// Deploy: WAJIB, agar semua instance serverless memakai kunci yang sama.
+// Generates one Ed25519 key pair per agent.
+//   npm run keys             → writes apps/<agent>/.env.local (local dev)
+//   npm run keys -- --print  → prints AGENT_PRIVATE_KEY values to paste into Vercel
+// Local: optional (without a key, each agent creates a temporary one).
+// Deploy: REQUIRED, so every serverless instance uses the same key.
 import { generateKeyPairSync } from "node:crypto";
 import { writeFileSync, existsSync, readFileSync } from "node:fs";
 
@@ -19,11 +19,11 @@ for (const [name, port] of Object.entries(agents)) {
   const file = `apps/${name}/.env.local`;
   const existing = existsSync(file) ? readFileSync(file, "utf8") : "";
   if (/AGENT_PRIVATE_KEY=\S/.test(existing)) {
-    console.log(`${file}: kunci sudah ada, dilewati`);
+    console.log(`${file}: key already present, skipped`);
     continue;
   }
   let env = `${existing.replace(/^AGENT_PRIVATE_KEY=\s*$/m, "")}AGENT_PRIVATE_KEY=${newKey()}\n`;
   if (!existing.includes("PUBLIC_URL=")) env += `PUBLIC_URL=http://localhost:${port}\n`;
   writeFileSync(file, env);
-  console.log(`${file}: kunci dibuat`);
+  console.log(`${file}: key created`);
 }

@@ -18,7 +18,7 @@ export function newId(prefix: string) {
   return `${prefix}_${randomUUID().slice(0, 8)}`;
 }
 
-/** Ambil & validasi agent card dari base URL. */
+/** Fetch & validate the agent card at a base URL. */
 export async function fetchAgentCard(baseUrl: string): Promise<AgentCard> {
   const res = await fetch(new URL(AGENT_CARD_PATH, baseUrl), { cache: "no-store" });
   if (!res.ok) throw new Error(`Agent card ${baseUrl} -> HTTP ${res.status}`);
@@ -33,7 +33,7 @@ export interface SendResult<I extends Intent> {
   durationMs: number;
 }
 
-/** Kirim AgentMessage ke endpoint agent lain dan validasi balasan sesuai intent. */
+/** Send an AgentMessage to another agent and validate the reply for the intent. */
 export async function sendAgentMessage<I extends Intent>(opts: {
   endpoint: string;
   from: AgentId;
@@ -62,13 +62,13 @@ export async function sendAgentMessage<I extends Intent>(opts: {
   });
   const reply = AgentReply.parse(await res.json());
   if (reply.status !== "ok") {
-    throw new Error(`${opts.to} menolak ${opts.intent}: ${reply.error?.code} ${reply.error?.message}`);
+    throw new Error(`${opts.to} rejected ${opts.intent}: ${reply.error?.code} ${reply.error?.message}`);
   }
   const payload = schemas.response.parse(reply.payload) as Res<I>;
   return { message, reply, payload, signature: reply.signature, durationMs: Date.now() - t0 };
 }
 
-/** Helper sisi penerima: bangun balasan. */
+/** Receiver-side helper: build a reply. */
 export function buildReply(
   from: AgentId,
   inReplyTo: string,

@@ -1,6 +1,6 @@
 /**
- * JSON kanonik: kunci objek diurutkan, tanpa spasi.
- * Dipakai agar penanda tangan dan pemverifikasi menghitung byte yang sama.
+ * Canonical JSON: sorted object keys, no whitespace.
+ * Ensures signer and verifier hash exactly the same bytes.
  */
 export function canonicalJson(value: unknown): string {
   if (value === null || typeof value !== "object") return JSON.stringify(value);

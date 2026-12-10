@@ -3,53 +3,53 @@ import { createStore, newId } from "@learnsphere/protocol";
 import { SELF_URL } from "./config";
 
 /**
- * KUNCI JAWABAN — hanya ada di server OpenLab.
- * Tidak pernah dikirim ke LearnSphere maupun VerifyLab.
+ * ANSWER KEYS — exist only on the OpenLab server.
+ * Never sent to LearnSphere or VerifyLab.
  */
 const ANSWER_KEYS: Record<string, { answer: string; note: string }> = {
-  q1: { answer: "konvergen", note: "Subduksi terjadi di batas konvergen: lempeng samudra menunjam ke bawah lempeng lain." },
-  q2: { answer: "dangkal", note: "Batas divergen menghasilkan gempa dangkal karena kerak menipis dan magma naik." },
-  q3: { answer: "transform", note: "Sesar San Andreas adalah batas transform: lempeng bergeser mendatar." },
-  r1: { answer: "dalam", note: "Di zona subduksi, gempa bisa dangkal hingga dalam (zona Benioff) mengikuti lempeng yang menunjam." },
-  r2: { answer: "konvergen", note: "Palung + gunung api + gempa dalam = ciri batas konvergen (subduksi)." },
+  q1: { answer: "convergent", note: "Subduction happens at convergent boundaries: an oceanic plate sinks beneath another plate." },
+  q2: { answer: "shallow", note: "Divergent boundaries produce shallow earthquakes because the crust is thin and magma rises." },
+  q3: { answer: "transform", note: "The San Andreas Fault is a transform boundary: the plates slide past each other horizontally." },
+  r1: { answer: "deep", note: "In subduction zones, earthquakes range from shallow to deep (the Wadati–Benioff zone) along the sinking plate." },
+  r2: { answer: "convergent", note: "Trench + volcanoes + deep earthquakes = the signature of a convergent (subduction) boundary." },
 };
 
-// Aktivitas yang sudah diterbitkan (Upstash Redis saat online, memori saat lokal).
+// Published activities (Upstash Redis when online, memory when local).
 const activities = createStore<ActivityResponse>("openlab:activity");
 
-const MATERIAL_INITIAL = `## Pergerakan lempeng & jenis gempa
-- **Divergen** (saling menjauh): kerak tipis, magma naik → gempa **dangkal**, umumnya kecil–sedang.
-- **Konvergen** (saling mendekat): bila terjadi subduksi, gempa **dangkal sampai dalam** (hingga ±700 km) sepanjang lempeng yang menunjam. Berpotensi gempa besar & tsunami.
-- **Transform** (bergeser mendatar): gempa **dangkal**, bisa kuat karena tegangan gesek menumpuk.
+const MATERIAL_INITIAL = `## Plate movement & earthquake types
+- **Divergent** (plates move apart): thin crust, rising magma → **shallow** earthquakes, usually small to moderate.
+- **Convergent** (plates move together): where subduction occurs, earthquakes range from **shallow to deep** (down to ~700 km) along the sinking plate. Can cause large earthquakes and tsunamis.
+- **Transform** (plates slide past each other): **shallow** earthquakes that can be strong because friction stress builds up.
 
-Coba simulasi: geser slider untuk mengubah arah gerak lempeng dan amati kedalaman gempa.`;
+Try the simulation: move the slider to change the plate motion and watch the earthquake depth.`;
 
-const MATERIAL_REMEDIAL = `## Fokus: dari mana kedalaman gempa berasal
-Kedalaman gempa ditentukan oleh **di mana batuan patah**. Di zona subduksi lempeng menunjam jauh ke mantel,
-jadi batuan rapuh ada hingga ratusan km → gempa dalam. Di batas divergen dan transform, bagian rapuh hanya di kerak atas → gempa dangkal.`;
+const MATERIAL_REMEDIAL = `## Focus: where earthquake depth comes from
+Earthquake depth depends on **where rock breaks**. In a subduction zone the plate sinks deep into the mantle,
+so brittle rock exists down to hundreds of km → deep earthquakes. At divergent and transform boundaries the brittle part is only the upper crust → shallow earthquakes.`;
 
 export async function createActivity(req: ActivityRequest): Promise<ActivityResponse> {
   const remedial = req.level === "remedial";
   const activity: ActivityResponse = {
     activityId: newId("act"),
     level: req.level,
-    title: remedial ? "Remedial: Kedalaman gempa & subduksi" : "Eksplorasi batas lempeng",
+    title: remedial ? "Remedial: earthquake depth & subduction" : "Exploring plate boundaries",
     material: remedial
-      ? `${MATERIAL_REMEDIAL}\n\n**Celah yang perlu ditutup:**\n${req.gaps.map((g) => `- ${g}`).join("\n") || "- (tidak disebutkan)"}`
+      ? `${MATERIAL_REMEDIAL}\n\n**Gaps to close:**\n${req.gaps.map((g) => `- ${g}`).join("\n") || "- (none specified)"}`
       : MATERIAL_INITIAL,
     simulation: {
       embedUrl: `${SELF_URL}/sim`,
-      description: "Geser slider arah gerak lempeng; simulasi menampilkan jenis batas dan karakter gempa.",
+      description: "Move the plate-motion slider; the simulation shows the boundary type and the kind of earthquake.",
     },
     practice: remedial
       ? [
-          { id: "r1", prompt: "Gempa di zona subduksi bisa mencapai kedalaman…", choices: ["dangkal saja", "dalam"] },
-          { id: "r2", prompt: "Palung laut + gunung api + gempa dalam adalah ciri batas…", choices: ["divergen", "konvergen", "transform"] },
+          { id: "r1", prompt: "Earthquakes in a subduction zone can reach…", choices: ["shallow depths only", "deep"] },
+          { id: "r2", prompt: "An ocean trench + volcanoes + deep earthquakes are the signature of a… boundary", choices: ["divergent", "convergent", "transform"] },
         ]
       : [
-          { id: "q1", prompt: "Subduksi terjadi pada batas lempeng…", choices: ["divergen", "konvergen", "transform"] },
-          { id: "q2", prompt: "Gempa di punggung tengah samudra (divergen) umumnya…", choices: ["dangkal", "dalam"] },
-          { id: "q3", prompt: "Sesar San Andreas termasuk batas…", choices: ["divergen", "konvergen", "transform"] },
+          { id: "q1", prompt: "Subduction happens at a… plate boundary", choices: ["divergent", "convergent", "transform"] },
+          { id: "q2", prompt: "Earthquakes at a mid-ocean ridge (divergent) are usually…", choices: ["shallow", "deep"] },
+          { id: "q3", prompt: "The San Andreas Fault is a… boundary", choices: ["divergent", "convergent", "transform"] },
         ],
   };
   await activities.set(activity.activityId, activity);
@@ -58,11 +58,11 @@ export async function createActivity(req: ActivityRequest): Promise<ActivityResp
 
 export async function gradePractice(sub: PracticeSubmit): Promise<PracticeResult> {
   const activity = await activities.get(sub.activityId);
-  if (!activity) throw new Error(`activityId tidak dikenal: ${sub.activityId}`);
+  if (!activity) throw new Error(`Unknown activityId: ${sub.activityId}`);
   const feedback = activity.practice.map((q) => {
     const given = sub.answers.find((a) => a.questionId === q.id)?.answer ?? "";
     const key = ANSWER_KEYS[q.id];
-    const correct = given.toLowerCase().includes(key.answer);
+    const correct = given.toLowerCase() === key.answer;
     return { questionId: q.id, correct, note: key.note };
   });
   const correct = feedback.filter((f) => f.correct).length;
@@ -72,6 +72,6 @@ export async function gradePractice(sub: PracticeSubmit): Promise<PracticeResult
     correct,
     total: feedback.length,
     feedback,
-    summary: `Latihan ${correct}/${feedback.length} benar. Batas yang dieksplorasi di simulasi: ${explored.join(", ") || "belum ada"}.`,
+    summary: `Practice ${correct}/${feedback.length} correct. Boundaries explored in the simulation: ${explored.join(", ") || "none yet"}.`,
   };
 }

@@ -5,11 +5,11 @@ import { grade } from "@/lib/grader";
 import { RUBRIC_ID } from "@/lib/rubric";
 
 /**
- * Endpoint agent VerifyLab.
- * Skema ScenarioRequest bersifat strict: hanya kompetensi + ringkasan aktivitas yang diterima,
- * jadi VerifyLab tidak pernah melihat kunci jawaban OpenLab.
+ * VerifyLab agent endpoint.
+ * ScenarioRequest is strict: only the competency + activity summary are accepted,
+ * so VerifyLab never sees OpenLab's answer keys.
  */
-/** Penilaian LLM bisa butuh beberapa detik; batas aman untuk Vercel Hobby. */
+/** LLM grading can take several seconds; safe limit for Vercel Hobby. */
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
     },
     "assessment.grade": async (p) => {
       const result = await grade(p);
-      // Tanda tangan sumber atas hasil itu sendiri, agar bisa diverifikasi ulang kapan pun (Learning Passport).
+      // Source signature over the result itself, so it can be re-verified at any time (Learning Passport).
       return { result, signature: signPayload(result, keys()) };
     },
   });

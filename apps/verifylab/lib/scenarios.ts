@@ -2,27 +2,27 @@ import type { Scenario, ScenarioRequest } from "@learnsphere/protocol";
 import { createStore, newId } from "@learnsphere/protocol";
 
 /**
- * Bank skenario transfer milik VerifyLab sendiri (konteks baru, tidak dipakai OpenLab).
- * `expect` adalah acuan penilaian internal VerifyLab — tidak dibagikan.
+ * VerifyLab's own bank of transfer scenarios (new contexts, not used by OpenLab).
+ * `expect` is VerifyLab's internal grading reference — never shared.
  */
-export const SCENARIO_BANK: (Scenario & { expect: { boundary: string; depth: "dangkal" | "dalam" } })[] = [
+export const SCENARIO_BANK: (Scenario & { expect: { boundary: string; depth: "shallow" | "deep" } })[] = [
   {
-    id: "s-jepang",
-    context: "Di Jepang timur, seismograf mencatat gempa di kedalaman 10 km dekat palung, makin ke barat makin dalam hingga ±600 km.",
-    question: "Jelaskan jenis batas lempeng di sana dan mengapa kedalaman gempanya bertambah ke arah barat.",
-    expect: { boundary: "konvergen", depth: "dalam" },
+    id: "s-japan",
+    context: "In eastern Japan, seismographs record earthquakes 10 km deep near the trench, getting deeper towards the west, down to about 600 km.",
+    question: "Explain the type of plate boundary there and why the earthquakes get deeper towards the west.",
+    expect: { boundary: "convergent", depth: "deep" },
   },
   {
-    id: "s-islandia",
-    context: "Islandia sering mengalami gempa kecil yang sangat dangkal, disertai letusan gunung api fisura yang memanjang.",
-    question: "Jelaskan jenis batas lempeng di Islandia dan hubungannya dengan karakter gempanya.",
-    expect: { boundary: "divergen", depth: "dangkal" },
+    id: "s-iceland",
+    context: "Iceland has frequent small, very shallow earthquakes, together with long fissure eruptions.",
+    question: "Explain the type of plate boundary in Iceland and how it relates to the character of its earthquakes.",
+    expect: { boundary: "divergent", depth: "shallow" },
   },
   {
-    id: "s-turki",
-    context: "Sesar Anatolia Utara di Turki memicu gempa kuat berulang dengan fokus dangkal, tanpa palung laut atau gunung api.",
-    question: "Jelaskan jenis batas lempeng ini dan mengapa gempanya dangkal tetapi bisa merusak.",
-    expect: { boundary: "transform", depth: "dangkal" },
+    id: "s-turkey",
+    context: "The North Anatolian Fault in Turkey produces repeated strong earthquakes with shallow foci, with no ocean trench or volcanoes.",
+    question: "Explain the type of plate boundary and why its earthquakes are shallow yet can be destructive.",
+    expect: { boundary: "transform", depth: "shallow" },
   },
 ];
 
@@ -34,11 +34,11 @@ export interface AssessmentRecord {
 
 export const assessments = createStore<AssessmentRecord>("verifylab:assessment");
 
-/** Pilih 1–2 skenario. Remedial selalu memuat skenario subduksi. */
+/** Pick 1–2 scenarios. Remedial always includes the subduction scenario. */
 export async function generateScenarios(req: ScenarioRequest) {
   const shuffled = [...SCENARIO_BANK].sort(() => Math.random() - 0.5);
   let picked = shuffled.slice(0, 2);
-  if (req.activitySummary.level === "remedial" && !picked.some((s) => s.expect.boundary === "konvergen")) {
+  if (req.activitySummary.level === "remedial" && !picked.some((s) => s.expect.boundary === "convergent")) {
     picked = [SCENARIO_BANK[0], picked[0]];
   }
   const record: AssessmentRecord = { assessmentId: newId("asm"), request: req, scenarioIds: picked.map((s) => s.id) };

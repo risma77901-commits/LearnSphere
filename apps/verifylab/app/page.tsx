@@ -4,16 +4,16 @@ export default function Home() {
   return (
     <main>
       <h1>VerifyLab</h1>
-      <p className="muted">Agent evaluator independen. Dipanggil oleh LearnSphere, bukan oleh siswa secara langsung.</p>
+      <p className="muted">Independent evaluator agent. Called by LearnSphere, not by students directly.</p>
       <div className="card">
-        <h3>Rubrik publik · {RUBRIC_ID}</h3>
-        <ul>{CRITERIA.map((c) => <li key={c.id}>{c.criterion} (maks {c.maxPoints})</li>)}</ul>
-        <p className="muted">Ambang tuntas: {Math.round(THRESHOLD * 100)}% dari skor maksimum.</p>
+        <h3>Public rubric · {RUBRIC_ID}</h3>
+        <ul>{CRITERIA.map((c) => <li key={c.id}>{c.criterion} (max {c.maxPoints})</li>)}</ul>
+        <p className="muted">Mastery threshold: {Math.round(THRESHOLD * 100)}% of the maximum score.</p>
       </div>
       <div className="card">
         <ul>
-          <li><a href="/.well-known/agent.json">Agent card</a> (memuat kunci publik untuk verifikasi tanda tangan)</li>
-          <li>Endpoint agent: <code>POST /api/agent</code></li>
+          <li><a href="/.well-known/agent.json">Agent card</a> (contains the public key for signature verification)</li>
+          <li>Agent endpoint: <code>POST /api/agent</code></li>
         </ul>
       </div>
     </main>

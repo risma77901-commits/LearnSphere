@@ -1,25 +1,25 @@
-/** Rubrik publik VerifyLab untuk kompetensi geo.plate-quake.01. */
+/** VerifyLab's public rubric for competency geo.plate-quake.01. */
 export const RUBRIC_ID = "rubric.geo.plate-quake.01.v1";
-export const THRESHOLD = 0.67; // proporsi skor minimal untuk "mastered"
+export const THRESHOLD = 0.67; // minimum score ratio for "mastered"
 
 export const CRITERIA = [
   {
     id: "boundary",
-    criterion: "Mengidentifikasi jenis batas lempeng yang tepat",
+    criterion: "Identifies the correct plate boundary type",
     maxPoints: 4,
-    levels: "4 = jenis batas tepat dan disebut dengan bukti dari konteks; 2 = tepat tanpa bukti atau sebagian keliru; 0 = salah/tidak ada.",
+    levels: "4 = correct boundary type, supported with evidence from the context; 2 = correct without evidence, or partly wrong; 0 = wrong/missing.",
   },
   {
     id: "quake",
-    criterion: "Menghubungkan batas lempeng dengan kedalaman/karakter gempa",
+    criterion: "Links the plate boundary to earthquake depth/character",
     maxPoints: 4,
-    levels: "4 = kedalaman/karakter gempa tepat dan dikaitkan dengan proses di batas itu; 2 = disebut tanpa kaitan; 0 = salah/tidak ada.",
+    levels: "4 = correct depth/character, linked to the process at that boundary; 2 = stated without the link; 0 = wrong/missing.",
   },
   {
     id: "reasoning",
-    criterion: "Penalaran sebab-akibat yang runtut",
+    criterion: "Clear cause-and-effect reasoning",
     maxPoints: 4,
-    levels: "4 = rantai sebab-akibat lengkap dari gerak lempeng ke gempa; 2 = ada sebab-akibat tetapi melompat; 0 = hanya fakta lepas.",
+    levels: "4 = complete causal chain from plate motion to earthquake; 2 = some cause and effect but with gaps; 0 = isolated facts only.",
   },
 ] as const;
 

@@ -8,7 +8,7 @@ import type {
   Signature,
 } from "@learnsphere/protocol/shared";
 
-/** Satu baris di Agent Activity Trace. */
+/** One row in the Agent Activity Trace. */
 export interface TraceEvent {
   id: number;
   at: string;
@@ -16,16 +16,16 @@ export interface TraceEvent {
   from: AgentId;
   to: AgentId;
   intent: string;
-  /** Mengapa langkah ini diambil — kalimat untuk juri/siswa. */
+  /** Why this step was taken — a sentence for judges/students. */
   reason: string;
   status: "ok" | "error";
   durationMs?: number;
   detail?: string;
-  /** Payload yang dikirim (untuk menunjukkan data apa saja yang dibagikan). */
+  /** Payload that was sent (shows exactly what data was shared). */
   sent?: unknown;
-  /** Payload balasan dari agent tujuan. */
+  /** Reply payload from the target agent. */
   received?: unknown;
-  /** Tanda tangan pada balasan, jika ada. */
+  /** Signature on the reply, if any. */
   signedBy?: string;
 }
 

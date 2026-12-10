@@ -5,7 +5,7 @@ export const metadata = { title: "LearnSphere" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="id">
+    <html lang="en">
       <body>{children}</body>
     </html>
   );

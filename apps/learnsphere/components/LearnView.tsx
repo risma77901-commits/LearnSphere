@@ -18,7 +18,7 @@ export function LearnView({ id }: { id: string }) {
     fetch(`/api/session/${id}`).then((r) => r.json()).then(setS);
   }, [id]);
 
-  // Aktivitas baru (mis. remedial) atau asesmen baru → kosongkan isian lama.
+  // New activity (e.g. remedial) or new assessment → clear old inputs.
   const activityId = s?.activity.activityId;
   const assessmentId = s?.assessment?.assessmentId;
   useEffect(() => {
@@ -27,14 +27,14 @@ export function LearnView({ id }: { id: string }) {
   }, [activityId]);
   useEffect(() => setEssays({}), [assessmentId]);
 
-  // Gulir trace ke kejadian terbaru agar momen demo selalu terlihat.
+  // Scroll the trace to the newest event so the demo moment is always visible.
   const traceRef = useRef<HTMLElement>(null);
   const traceLen = s?.trace.length ?? 0;
   useEffect(() => {
     traceRef.current?.scrollTo({ top: traceRef.current.scrollHeight, behavior: "smooth" });
   }, [traceLen, busy]);
 
-  // Terima interaksi simulasi dari iframe OpenLab (cek origin!).
+  // Receive simulation interactions from the OpenLab iframe (origin checked!).
   useEffect(() => {
     if (!s) return;
     const origin = new URL(s.activity.simulation.embedUrl).origin;
@@ -56,7 +56,7 @@ export function LearnView({ id }: { id: string }) {
     setBusy(undefined);
   }
 
-  if (!s) return <main>Memuat…</main>;
+  if (!s) return <main>Loading…</main>;
   const p = s.passport;
 
   return (
@@ -65,26 +65,26 @@ export function LearnView({ id }: { id: string }) {
         <p className="muted">{s.competency.title}</p>
         {p.status !== "in_progress" && (
           <div className="card">
-            Status Passport: <span className={`badge ${p.status === "mastered" ? "ok" : "no"}`}>{p.status === "mastered" ? "Mastered" : "Belum tuntas"}</span>{" "}
-            <a href={`/passport/${s.id}`}>Lihat Learning Passport →</a>
-            {p.status === "not_mastered" && s.stage === "practice" && <p className="muted">LearnSphere sudah otomatis meminta remedial dari OpenLab. Kerjakan aktivitas di bawah.</p>}
+            Passport status: <span className={`badge ${p.status === "mastered" ? "ok" : "no"}`}>{p.status === "mastered" ? "Mastered" : "Not yet mastered"}</span>{" "}
+            <a href={`/passport/${s.id}`}>View Learning Passport →</a>
+            {p.status === "not_mastered" && s.stage === "practice" && <p className="muted">LearnSphere has automatically requested remedial work from OpenLab. Complete the activity below.</p>}
           </div>
         )}
 
         {s.stage === "practice" && (
           <>
             <div className="card">
-              <span className="badge">dari OpenLab · {s.activity.level}</span>
+              <span className="badge">from OpenLab · {s.activity.level}</span>
               <h2>{s.activity.title}</h2>
               <Markdown source={s.activity.material} />
             </div>
             <div className="card">
               <p className="muted">{s.activity.simulation.description}</p>
-              <iframe src={s.activity.simulation.embedUrl} style={{ width: "100%", height: 520, border: 0 }} title="Simulasi OpenLab" />
-              <p className="muted">Interaksi tercatat: {interactions.length}</p>
+              <iframe src={s.activity.simulation.embedUrl} style={{ width: "100%", height: 520, border: 0 }} title="OpenLab simulation" />
+              <p className="muted">Interactions recorded: {interactions.length}</p>
             </div>
             <div className="card" id="practice">
-              <h3>Latihan</h3>
+              <h3>Practice</h3>
               {s.activity.practice.map((q) => (
                 <div key={q.id} style={{ marginBottom: 12 }}>
                   <div>{q.prompt}</div>
@@ -102,11 +102,11 @@ export function LearnView({ id }: { id: string }) {
                   post(
                     "practice",
                     { answers: Object.entries(answers).map(([questionId, answer]) => ({ questionId, answer })), interactions },
-                    "LearnSphere meminta OpenLab menilai latihan, lalu meminta VerifyLab menyiapkan skenario…",
+                    "LearnSphere is asking OpenLab to check the practice, then asking VerifyLab for scenarios…",
                   )
                 }
               >
-                {busy ? "Memproses…" : "Kirim latihan"}
+                {busy ? "Working…" : "Submit practice"}
               </button>
             </div>
           </>
@@ -116,13 +116,13 @@ export function LearnView({ id }: { id: string }) {
           <>
             {s.practiceResult && (
               <div className="card">
-                <b>Hasil latihan (OpenLab):</b> {s.practiceResult.correct}/{s.practiceResult.total}
+                <b>Practice result (OpenLab):</b> {s.practiceResult.correct}/{s.practiceResult.total}
                 <ul>{s.practiceResult.feedback.map((f) => <li key={f.questionId}>{f.correct ? "✓" : "✗"} {f.note}</li>)}</ul>
               </div>
             )}
             <div className="card">
-              <span className="badge">dari VerifyLab · {s.assessment.rubricId}</span>
-              <h2>Asesmen transfer</h2>
+              <span className="badge">from VerifyLab · {s.assessment.rubricId}</span>
+              <h2>Transfer assessment</h2>
               {s.assessment.scenarios.map((sc) => (
                 <div key={sc.id} style={{ marginBottom: 16 }}>
                   <p><i>{sc.context}</i></p>
@@ -136,10 +136,10 @@ export function LearnView({ id }: { id: string }) {
                 onClick={() => post(
                     "assessment",
                     { answers: s.assessment!.scenarios.map((sc) => ({ scenarioId: sc.id, essay: essays[sc.id] || "-" })) },
-                    "VerifyLab sedang menilai esai dengan rubrik…",
+                    "VerifyLab is grading the essays against the rubric…",
                   )}
               >
-                {busy ? "Menilai…" : "Kirim jawaban"}
+                {busy ? "Grading…" : "Submit answers"}
               </button>
             </div>
           </>
@@ -147,8 +147,8 @@ export function LearnView({ id }: { id: string }) {
 
         {s.stage === "done" && (
           <div className="card">
-            <h2>Kompetensi tuntas 🎉</h2>
-            <a className="btn" href={`/passport/${s.id}`} style={{ textDecoration: "none" }}>Buka Learning Passport</a>
+            <h2>Competency mastered 🎉</h2>
+            <a className="btn" href={`/passport/${s.id}`} style={{ textDecoration: "none" }}>Open Learning Passport</a>
           </div>
         )}
         {err && <pre>{err}</pre>}

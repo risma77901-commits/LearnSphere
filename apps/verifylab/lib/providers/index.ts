@@ -20,10 +20,10 @@ const PROVIDERS: Provider[] = [
 
 /**
  * VERIFYLAB_GRADER:
- *  - auto (default): coba penyedia yang key-nya ada, urutan gemini → groq → claude
- *  - gemini | groq | claude: hanya penyedia itu
- *  - stub: tanpa LLM
- * Bila semua gagal, pemanggil memakai stub kata kunci.
+ *  - auto (default): try every provider that has a key, in order gemini → groq → claude
+ *  - gemini | groq | claude: that provider only
+ *  - stub: no LLM
+ * If all fail, the caller falls back to the keyword stub.
  */
 export function providerChain(): Provider[] {
   const mode = (process.env.VERIFYLAB_GRADER ?? "auto").toLowerCase();

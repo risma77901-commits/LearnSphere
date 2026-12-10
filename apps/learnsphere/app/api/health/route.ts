@@ -3,7 +3,7 @@ import { OPENLAB_URL, SELF_URL, VERIFYLAB_URL, keys } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
-/** Cek cepat setelah deploy: URL, penyimpanan, kunci, dan koneksi ke agent lain. */
+/** Quick post-deploy check: URLs, storage, key, and connectivity to the other agents. */
 export async function GET() {
   const ping = async (u: string) => {
     try {

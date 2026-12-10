@@ -1,18 +1,18 @@
 import { Redis } from "@upstash/redis";
 
 /**
- * Penyimpanan key-value sederhana.
- * - Online (Vercel): Upstash Redis gratis, aktif otomatis bila env
- *   UPSTASH_REDIS_REST_URL/TOKEN (atau KV_REST_API_URL/TOKEN dari integrasi Vercel) ada.
- * - Lokal: Map in-memory.
- * Ketiga app boleh berbagi satu database; tiap app memakai prefix sendiri.
+ * Simple key-value store.
+ * - Online (Vercel): free Upstash Redis, enabled automatically when
+ *   UPSTASH_REDIS_REST_URL/TOKEN (or KV_REST_API_URL/TOKEN from the Vercel integration) are set.
+ * - Local: in-memory Map.
+ * All three apps may share one database; each app uses its own key prefix.
  */
 export interface Store<T> {
   get(id: string): Promise<T | undefined>;
   set(id: string, value: T): Promise<void>;
 }
 
-const TTL_SECONDS = 60 * 60 * 24 * 14; // 14 hari, cukup untuk masa penjurian
+const TTL_SECONDS = 60 * 60 * 24 * 14; // 14 days, enough for the judging period
 
 let redis: Redis | null | undefined;
 function getRedis(): Redis | null {
@@ -21,7 +21,7 @@ function getRedis(): Redis | null {
   const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
   redis = url && token ? new Redis({ url, token }) : null;
   if (!redis && process.env.VERCEL) {
-    console.warn("[store] Upstash Redis belum dikonfigurasi — data hanya di memori dan bisa hilang antar-request.");
+    console.warn("[store] Upstash Redis not configured — data is in memory only and may be lost between requests.");
   }
   return redis;
 }
@@ -52,7 +52,7 @@ export function createStore<T>(namespace: string): Store<T> {
   };
 }
 
-/** URL publik situs ini: PUBLIC_URL, atau domain produksi Vercel, atau localhost. */
+/** Public URL of this site: PUBLIC_URL, else the Vercel production domain, else localhost. */
 export function resolveSelfUrl(defaultPort: number): string {
   if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/$/, "");
   if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;

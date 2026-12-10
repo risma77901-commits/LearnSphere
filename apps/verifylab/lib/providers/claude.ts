@@ -5,7 +5,7 @@ import { buildUserPrompt, LlmGrade, SYSTEM_PROMPT, type EssayToGrade } from "../
 export const CLAUDE_MODEL = process.env.CLAUDE_MODEL ?? "claude-opus-5-5";
 let client: Anthropic | undefined;
 
-/** Berbayar (opsional). Butuh ANTHROPIC_API_KEY. */
+/** Paid (optional). Needs ANTHROPIC_API_KEY. */
 export async function gradeWithClaude(items: EssayToGrade[]): Promise<LlmGrade> {
   client ??= new Anthropic({ timeout: 90_000, maxRetries: 1 });
   const response = await client.beta.messages.parse({
@@ -17,8 +17,8 @@ export async function gradeWithClaude(items: EssayToGrade[]): Promise<LlmGrade> 
     system: SYSTEM_PROMPT,
     messages: [{ role: "user", content: buildUserPrompt(items) }],
   });
-  if (response.stop_reason === "refusal") throw new Error("Claude menolak menilai (refusal)");
-  if (response.stop_reason === "max_tokens") throw new Error("Output penilaian terpotong (max_tokens)");
-  if (!response.parsed_output) throw new Error("Output Claude tidak sesuai skema");
+  if (response.stop_reason === "refusal") throw new Error("Claude declined to grade (refusal)");
+  if (response.stop_reason === "max_tokens") throw new Error("Grading output was cut off (max_tokens)");
+  if (!response.parsed_output) throw new Error("Claude output did not match the schema");
   return response.parsed_output;
 }

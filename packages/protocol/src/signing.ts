@@ -10,7 +10,7 @@ import {
 import { canonicalJson } from "./canonical";
 import type { Signature } from "./schemas";
 
-/** Hanya untuk server (Node). Jangan impor dari komponen client. */
+/** Server only (Node). Do not import from client components. */
 
 export interface AgentKeys {
   keyId: string;
@@ -19,9 +19,9 @@ export interface AgentKeys {
 }
 
 /**
- * Memuat kunci Ed25519 dari env `AGENT_PRIVATE_KEY` (PKCS8 DER base64).
- * Jika tidak ada, membuat kunci sementara (cukup untuk dev lokal: agent card
- * selalu memublikasikan kunci publik yang sedang dipakai).
+ * Loads the Ed25519 key from env `AGENT_PRIVATE_KEY` (PKCS8 DER base64).
+ * If missing, generates a temporary key (fine for local dev: the agent card
+ * always publishes the public key currently in use).
  */
 export function loadAgentKeys(agentName: string): AgentKeys {
   const g = globalThis as unknown as Record<string, AgentKeys | undefined>;
@@ -34,11 +34,11 @@ export function loadAgentKeys(agentName: string): AgentKeys {
     privateKey = createPrivateKey({ key: Buffer.from(fromEnv, "base64"), format: "der", type: "pkcs8" });
   } else {
     if (process.env.VERCEL) {
-      // Di serverless tiap instance akan punya kunci berbeda → tanda tangan tak bisa diverifikasi.
-      throw new Error(`[${agentName}] AGENT_PRIVATE_KEY wajib diisi saat deploy (jalankan: npm run keys).`);
+      // On serverless every instance would get a different key → signatures could not be verified.
+      throw new Error(`[${agentName}] AGENT_PRIVATE_KEY is required when deployed (run: npm run keys -- --print).`);
     }
     privateKey = generateKeyPairSync("ed25519").privateKey;
-    console.warn(`[${agentName}] AGENT_PRIVATE_KEY kosong — memakai kunci sementara (dev).`);
+    console.warn(`[${agentName}] AGENT_PRIVATE_KEY not set — using a temporary key (dev).`);
   }
   const publicKeyB64 = createPublicKey(privateKey).export({ format: "der", type: "spki" }).toString("base64");
   const keyId = `${agentName}-${createHash("sha256").update(publicKeyB64).digest("hex").slice(0, 12)}`;

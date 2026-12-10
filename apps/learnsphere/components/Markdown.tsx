@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** Renderer markdown mini (judul, daftar, tebal) — cukup untuk materi dari OpenLab tanpa dependensi. */
+/** Tiny markdown renderer (headings, lists, bold) — enough for OpenLab material, no dependencies. */
 function inline(text: string): ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
     part.startsWith("**") && part.endsWith("**") ? <strong key={i}>{part.slice(2, -2)}</strong> : part,
