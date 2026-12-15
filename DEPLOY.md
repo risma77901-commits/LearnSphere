@@ -69,6 +69,7 @@ Repeat this **three times**, once per app. Recommended order: **openlab → veri
 | `AGENT_PRIVATE_KEY` | the "openlab" key from step 3 |
 | `UPSTASH_REDIS_REST_URL` | from step 2 |
 | `UPSTASH_REDIS_REST_TOKEN` | from step 2 |
+| `LEARNSPHERE_URL` | `https://learnsphere-app.vercel.app` (used at build time: free model router in `agent-manifest.json`) |
 
 **verifylab** (`apps/verifylab`)
 
@@ -80,6 +81,7 @@ Repeat this **three times**, once per app. Recommended order: **openlab → veri
 | `GEMINI_API_KEY` | from Google AI Studio |
 | `GROQ_API_KEY` | *(optional)* from Groq |
 | `VERIFYLAB_GRADER` | `auto` (order: Gemini → Groq → stub) |
+| `LEARNSPHERE_URL` | `https://learnsphere-app.vercel.app` (used at build time: free model router, and the only site allowed to call `verify_assessment` through the bridge) |
 
 **learnsphere** (`apps/learnsphere`)
 
@@ -90,6 +92,12 @@ Repeat this **three times**, once per app. Recommended order: **openlab → veri
 | `UPSTASH_REDIS_REST_TOKEN` | from step 2 |
 | `OPENLAB_URL` | `https://learnsphere-openlab.vercel.app` (openlab's production domain, no trailing `/`) |
 | `VERIFYLAB_URL` | `https://learnsphere-verifylab.vercel.app` |
+| `GROQ_API_KEY` or `GEMINI_API_KEY` | key for the free model router `/api/llm/v1` that visitors use without their own key. Groq is preferred when both are set (tool calling + streaming). |
+| `LLM_PROXY_BASE_URL`, `LLM_PROXY_API_KEY`, `LLM_PROXY_MODEL` | *(optional)* any other OpenAI-compatible provider instead of Groq/Gemini |
+| `LLM_PROXY_PER_IP_PER_HOUR`, `LLM_PROXY_MAX_TOKENS` | *(optional)* limits, default 120 calls/hour/IP and 2048 tokens. Also set a spending cap on the provider key. |
+
+All three domains are known before the first deploy (they come from the project names), so set every URL variable up front.
+The `*_URL` values are baked into each site's public agent files at build time: after changing one, **Redeploy**.
 
 `PUBLIC_URL` is not needed: each app uses its Vercel production domain automatically. Set it only if you use a custom domain.
 
@@ -103,13 +111,29 @@ Open in a browser (replace with your domains):
 - `https://learnsphere-verifylab.vercel.app/api/health` → `"storage": "upstash"`, `"graders": ["gemini:...", ...]`
 - `https://learnsphere-app.vercel.app/api/health` → `openlab.agentCard` and `verifylab.agentCard` are `"ok"`
 
+Open Agentic Web files (each must return JSON with `Access-Control-Allow-Origin: *`):
+
+- `https://learnsphere-app.vercel.app/agent-manifest.json` and `/learnsphere_tutor.network.json`
+- `https://learnsphere-openlab.vercel.app/agent-manifest.json` and `/openlab_guide.network.json`
+- `https://learnsphere-verifylab.vercel.app/agent-manifest.json` and `/verifylab_assessor.network.json`
+
+Check them the way another agent site sees them (from the repo root):
+
+```bash
+node vendor/agentify-website/scripts/check_partner.mjs https://learnsphere-openlab.vercel.app/openlab_guide --origin https://learnsphere-app.vercel.app
+node vendor/agentify-website/scripts/check_partner.mjs https://learnsphere-verifylab.vercel.app/verifylab_assessor --origin https://learnsphere-app.vercel.app
+node vendor/agentify-website/scripts/check_partner.mjs https://learnsphere-app.vercel.app/learnsphere_tutor
+```
+
 Then try the flow at `https://learnsphere-app.vercel.app`: pick the competency → practice → essays → Passport.
+Also try it through **🤖 Ask LearnSphere** (bottom right): "Start the lesson", then give your answers in the chat, then "Ask VerifyLab whether my Passport is genuine" (a consent card appears before VerifyLab is contacted).
 On the Passport, **graded by** should show `gemini:...` (not `stub-keyword`) and provenance should say **Verified**.
 
 ## 6. What to give the judges
 
 - Main link: `https://learnsphere-app.vercel.app`
-- Agent cards: `https://<each-domain>/.well-known/agent.json`
+- Agent network URLs: `https://learnsphere-app.vercel.app/learnsphere_tutor`, `https://learnsphere-openlab.vercel.app/openlab_guide`, `https://learnsphere-verifylab.vercel.app/verifylab_assessor`
+- Agent cards (LearnSphere's own signing protocol): `https://<each-domain>/.well-known/agent.json`
 - The Passport link of a finished demo session (kept in Upstash for 14 days).
 
 ## Common problems
@@ -121,6 +145,8 @@ On the Passport, **graded by** should show `gemini:...` (not `stub-keyword`) and
 | Provenance **verification failed** | VerifyLab's `AGENT_PRIVATE_KEY` changed after the assessment was created, or `VERIFYLAB_URL` is wrong. |
 | Grader is always `stub-keyword` | `GEMINI_API_KEY` is wrong or the daily quota is used up → add `GROQ_API_KEY` as a backup. |
 | LearnSphere: `Agent card ... HTTP 401/404` | `OPENLAB_URL`/`VERIFYLAB_URL` is wrong, or points at a protected *preview* URL. Use the `*.vercel.app` production domain. |
+| Assistant says the free model is not set up | `GROQ_API_KEY`/`GEMINI_API_KEY` missing in the **learnsphere** project → add it and Redeploy, or add your own key in ⚙ AI model settings. |
+| Consent card allowed, then "not allowed" / partner refused | A `*_URL` was wrong at build time → fix it and Redeploy every project (the URLs are baked into the agent files). |
 | Build fails with "Cannot find module @learnsphere/protocol" | Make sure Root Directory is `apps/<name>` and *Include files outside of the Root Directory* is enabled (it is by default). |
 
 ## Privacy note

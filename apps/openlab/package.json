@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "agent:build": "node ../../scripts/build-agent-sites.mjs openlab --check",
+    "predev": "node ../../scripts/build-agent-sites.mjs openlab",
     "dev": "next dev -p 3001",
+    "prebuild": "node ../../scripts/build-agent-sites.mjs openlab --check",
     "build": "next build",
     "start": "next start -p 3001",
     "typecheck": "tsc --noEmit"

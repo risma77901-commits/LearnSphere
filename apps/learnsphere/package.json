@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "agent:build": "node ../../scripts/build-agent-sites.mjs learnsphere --check",
+    "predev": "node ../../scripts/build-agent-sites.mjs learnsphere",
     "dev": "next dev -p 3000",
+    "prebuild": "node ../../scripts/build-agent-sites.mjs learnsphere --check",
     "build": "next build",
     "start": "next start -p 3000",
     "typecheck": "tsc --noEmit"

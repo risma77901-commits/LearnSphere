@@ -1,0 +1,63 @@
+{
+  "brand": "LearnSphere Tutor",
+  "networks": [
+    {
+      "name": "learnsphere_tutor",
+      "front_man": "learnsphere_tutor",
+      "hocon": "./learnsphere_tutor.network.json",
+      "description": "LearnSphere's tutor: starts a lesson, explains OpenLab's material, submits practice and essays with your confirmation, and has VerifyLab confirm your Learning Passport.",
+      "tags": ["agentified-website", "education", "multi-site", "verifiable-credentials"],
+      "sample_queries": [
+        "Start the plate tectonics lesson for me.",
+        "Why are earthquakes deeper in subduction zones? Ask OpenLab.",
+        "My practice answers: q1 convergent, q2 shallow, q3 transform. Submit them.",
+        "Here is my essay for s-japan: ... Please submit it.",
+        "Am I mastered yet, and what are my gaps?",
+        "Ask VerifyLab whether my Passport result is genuine.",
+        "Write my essay for me."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "{{LEARNSPHERE_URL}}/api/llm/v1",
+    "publisher_funded": true,
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": ["{{OPENLAB_ORIGIN}}", "{{VERIFYLAB_ORIGIN}}"],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only OpenLab and VerifyLab (allowed_peers), each after the visitor agrees, plus LearnSphere's own page actions."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "learnsphere_tutor",
+    "front_man": "learnsphere_tutor",
+    "available": false,
+    "reason": "The network runs in the browser; LearnSphere's server keeps sessions and the signature check."
+  },
+  "theme": { "primary": "#3b5bdb" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      { "network": "learnsphere_tutor", "front_man": "learnsphere_tutor", "aliases": ["learnsphere_tutor"], "url": "learnsphere_tutor" }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["get_learning_state", "start_learning", "submit_practice", "submit_essays"]
+  }
+}

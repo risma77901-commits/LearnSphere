@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "agent:build": "node ../../scripts/build-agent-sites.mjs verifylab --check",
+    "predev": "node ../../scripts/build-agent-sites.mjs verifylab",
     "dev": "next dev -p 3002",
+    "prebuild": "node ../../scripts/build-agent-sites.mjs verifylab --check",
     "build": "next build",
     "start": "next start -p 3002",
     "typecheck": "tsc --noEmit"
