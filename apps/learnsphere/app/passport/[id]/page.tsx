@@ -11,31 +11,58 @@ export default async function PassportPage({ params }: { params: Promise<{ id: s
   const p = s.passport;
   const r = p.result;
 
+  const statusLabel = p.status === "mastered" ? "Mastered" : p.status === "not_mastered" ? "Not yet mastered" : "In progress";
+  const pct = r ? Math.round((r.score / r.maxScore) * 100) : undefined;
+
   return (
     <main>
-      <h1>Learning Passport</h1>
-      <div className="card">
-        <div className="muted">Competency</div>
-        <h2 style={{ marginTop: 0 }}>{p.competency.title}</h2>
-        <span className={`badge ${p.status === "mastered" ? "ok" : "no"}`}>
-          {p.status === "mastered" ? "Mastered" : p.status === "not_mastered" ? "Not yet mastered" : "In progress"}
-        </span>
+      <section className="passport-hero">
+        <p className="eyebrow">Learning Passport</p>
+        <h1>{p.competency.title}</h1>
+        <p className="comp">Competency evidence issued by an independent examiner and verified by LearnSphere.</p>
+        <span className={`badge ${p.status === "mastered" ? "ok" : "no"}`}>{statusLabel}</span>
         {p.remedialActivityId && p.status === "not_mastered" && <span className="muted"> · remedial in progress ({p.remedialActivityId})</span>}
-      </div>
+        {p.provenance?.verified && <div className="seal">Signature<br />verified</div>}
+      </section>
+
+      {r && (
+        <div className="stats">
+          <div className="stat">
+            <div className="stat-label">Score</div>
+            <div className="stat-value">
+              {r.score}/{r.maxScore} <small>{pct}%</small>
+            </div>
+            <div className="bar"><span style={{ width: `${pct}%` }} /></div>
+          </div>
+          <div className="stat">
+            <div className="stat-label">Mastery threshold</div>
+            <div className="stat-value">{r.threshold}</div>
+          </div>
+          <div className="stat">
+            <div className="stat-label">Assessor</div>
+            <div className="stat-value"><a href={`${r.assessor.url}/.well-known/agent.json`}>VerifyLab</a></div>
+          </div>
+          <div className="stat">
+            <div className="stat-label">Issued</div>
+            <div className="stat-value" style={{ fontSize: 16 }}>{new Date(r.issuedAt).toLocaleString("en-GB")}</div>
+          </div>
+        </div>
+      )}
 
       {r && (
         <div className="card">
-          <h3>Assessor</h3>
-          <p>
-            <a href={`${r.assessor.url}/.well-known/agent.json`}>VerifyLab</a> · {new Date(r.issuedAt).toLocaleString("en-GB")} · score {r.score}/{r.maxScore} (threshold {r.threshold}) · graded by: <code>{r.gradedBy}</code>
-          </p>
-          <h3>Rubric · {r.rubricId}</h3>
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <p className="eyebrow">Rubric · {r.rubricId}</p>
+          <h2>How VerifyLab graded it</h2>
+          <p className="muted" style={{ marginTop: 0 }}>Graded by <code>{r.gradedBy}</code></p>
+          <table className="rubric">
             <tbody>
               {r.rubric.map((c) => (
-                <tr key={c.criterion} style={{ borderTop: "1px solid var(--line)" }}>
-                  <td>{c.criterion}</td>
-                  <td>{c.points}/{c.maxPoints}</td>
+                <tr key={c.criterion}>
+                  <td className="crit">{c.criterion}</td>
+                  <td className="pts">
+                    <b>{c.points}/{c.maxPoints}</b>
+                    <div className="bar"><span style={{ width: `${(c.points / c.maxPoints) * 100}%` }} /></div>
+                  </td>
                   <td className="muted">{c.reasoning}</td>
                 </tr>
               ))}
@@ -46,18 +73,41 @@ export default async function PassportPage({ params }: { params: Promise<{ id: s
         </div>
       )}
 
-      {p.provenance && (
-        <div className="card">
-          <h3>Provenance</h3>
-          <span className={`badge ${p.provenance.verified ? "ok" : "no"}`}>{p.provenance.verified ? "Verified" : "Verification failed"}</span>
-          <ul>{p.provenance.checks.map((c) => <li key={c.name}>{c.ok ? "✓" : "✗"} {c.name}</li>)}</ul>
-          <pre>{JSON.stringify(p.signature, null, 2)}</pre>
-        </div>
-      )}
+      <div className="grid-2">
+        {p.provenance && (
+          <div className="card">
+            <p className="eyebrow">Provenance</p>
+            <h2 style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              Signature check{" "}
+              <span className={`badge badge-lg ${p.provenance.verified ? "ok" : "no"}`}>{p.provenance.verified ? "Verified" : "Verification failed"}</span>
+            </h2>
+            <ul className="checks">
+              {p.provenance.checks.map((c) => (
+                <li key={c.name}>
+                  <span className={`mark ${c.ok ? "y" : "n"}`}>{c.ok ? "✓" : "✗"}</span> {c.name}
+                </li>
+              ))}
+            </ul>
+            <details>
+              <summary>Show Ed25519 signature</summary>
+              <pre>{JSON.stringify(p.signature, null, 2)}</pre>
+            </details>
+          </div>
+        )}
 
-      <div className="card">
-        <h3>Evidence</h3>
-        <ul>{p.evidence.map((e, i) => <li key={i}><a href={e.href}>{e.label}</a></li>)}</ul>
+        <div className="card">
+          <p className="eyebrow">Evidence</p>
+          <h2>What this is based on</h2>
+          <ul className="evidence">
+            {p.evidence.map((e, i) => (
+              <li key={i}>
+                <a href={e.href}>
+                  {e.label} <span aria-hidden>↗</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
 
       <AgentTrace events={s.trace} />
