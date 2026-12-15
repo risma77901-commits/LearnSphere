@@ -1,3 +1,4 @@
+import "@learnsphere/protocol/env";
 import type { EssayToGrade, LlmGrade } from "../grading-prompt";
 import { CLAUDE_MODEL, gradeWithClaude } from "./claude";
 import { GEMINI_MODEL, gradeWithGemini } from "./gemini";

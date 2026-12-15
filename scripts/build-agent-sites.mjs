@@ -32,7 +32,8 @@ const SITES = {
 const TEXT = new Set([".hocon", ".json", ".js", ".mjs", ".css", ".html", ".md"]);
 
 function trimUrl(u) {
-  return u.replace(/\/+$/, "");
+  // Values pasted into Vercel with quotes keep them ("https://x" -> https://x).
+  return u.trim().replace(/^["']+|["']+$/g, "").trim().replace(/\/+$/, "");
 }
 
 /** The public URL of a site, as the build environment sees it. */
@@ -40,7 +41,7 @@ function siteUrl(app, self) {
   const envName = `${app.toUpperCase()}_URL`;
   if (app === self) {
     if (process.env.PUBLIC_URL) return trimUrl(process.env.PUBLIC_URL);
-    if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+    if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${trimUrl(process.env.VERCEL_PROJECT_PRODUCTION_URL)}`;
   }
   if (process.env[envName]) return trimUrl(process.env[envName]);
   const { host, port } = SITES[app];
