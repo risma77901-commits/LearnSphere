@@ -28,14 +28,14 @@ const MATERIAL_REMEDIAL = `## Focus: where earthquake depth comes from
 Earthquake depth depends on **where rock breaks**. In a subduction zone the plate sinks deep into the mantle,
 so brittle rock exists down to hundreds of km → deep earthquakes. At divergent and transform boundaries the brittle part is only the upper crust → shallow earthquakes.`;
 
-export async function createActivity(req: ActivityRequest): Promise<ActivityResponse> {
-  const remedial = req.level === "remedial";
-  const activity: ActivityResponse = {
-    activityId: newId("act"),
-    level: req.level,
+/** The public part of an activity: material, simulation and practice questions. Never the answer keys. */
+export function buildActivityContent(level: ActivityRequest["level"], gaps: string[] = []): Omit<ActivityResponse, "activityId"> {
+  const remedial = level === "remedial";
+  return {
+    level,
     title: remedial ? "Remedial: earthquake depth & subduction" : "Exploring plate boundaries",
     material: remedial
-      ? `${MATERIAL_REMEDIAL}\n\n**Gaps to close:**\n${req.gaps.map((g) => `- ${g}`).join("\n") || "- (none specified)"}`
+      ? `${MATERIAL_REMEDIAL}\n\n**Gaps to close:**\n${gaps.map((g) => `- ${g}`).join("\n") || "- (none specified)"}`
       : MATERIAL_INITIAL,
     simulation: {
       embedUrl: `${SELF_URL}/sim`,
@@ -51,6 +51,13 @@ export async function createActivity(req: ActivityRequest): Promise<ActivityResp
           { id: "q2", prompt: "Earthquakes at a mid-ocean ridge (divergent) are usually…", choices: ["shallow", "deep"] },
           { id: "q3", prompt: "The San Andreas Fault is a… boundary", choices: ["divergent", "convergent", "transform"] },
         ],
+  };
+}
+
+export async function createActivity(req: ActivityRequest): Promise<ActivityResponse> {
+  const activity: ActivityResponse = {
+    activityId: newId("act"),
+    ...buildActivityContent(req.level, req.gaps),
   };
   await activities.set(activity.activityId, activity);
   return activity;

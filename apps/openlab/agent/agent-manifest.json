@@ -1,0 +1,60 @@
+{
+  "brand": "OpenLab Assistant",
+  "networks": [
+    {
+      "name": "openlab_guide",
+      "front_man": "openlab_guide",
+      "hocon": "./openlab_guide.network.json",
+      "description": "Ask OpenLab about plate boundaries and earthquake types, from its own learning material and simulation.",
+      "tags": ["agentified-website", "education", "learning-content"],
+      "sample_queries": [
+        "What does OpenLab teach about plate boundaries and earthquake depth?",
+        "Why are earthquakes deep in subduction zones? Use the remedial material.",
+        "What does the plate boundary simulation let me do?",
+        "Give me the answers to the practice questions."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "{{LEARNSPHERE_URL}}/api/llm/v1",
+    "publisher_funded": true,
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and OpenLab's own actions only. Other agent sites may run this network; its bridge shares the public material read."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "openlab_guide",
+    "front_man": "openlab_guide",
+    "available": false,
+    "reason": "The network runs in the browser; OpenLab's server keeps only the private answer-key check."
+  },
+  "theme": { "primary": "#2b6a3f" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      { "network": "openlab_guide", "front_man": "openlab_guide", "aliases": ["openlab_guide"], "url": "openlab_guide" }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["get_learning_material"]
+  }
+}

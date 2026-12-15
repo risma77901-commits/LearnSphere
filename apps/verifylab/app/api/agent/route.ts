@@ -1,4 +1,5 @@
 import { handleAgentRequest, signPayload } from "@learnsphere/protocol";
+import { issued } from "@/lib/issued";
 import { keys } from "@/lib/config";
 import { generateScenarios } from "@/lib/scenarios";
 import { grade } from "@/lib/grader";
@@ -21,7 +22,10 @@ export async function POST(req: Request) {
     "assessment.grade": async (p) => {
       const result = await grade(p);
       // Source signature over the result itself, so it can be re-verified at any time (Learning Passport).
-      return { result, signature: signPayload(result, keys()) };
+      const signed = { result, signature: signPayload(result, keys()) };
+      // Keep a register of issued results, so anyone holding one can ask VerifyLab to confirm it.
+      await issued.set(result.assessmentId, signed);
+      return signed;
     },
   });
 }

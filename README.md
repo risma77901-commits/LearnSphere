@@ -11,6 +11,35 @@ Three independent websites that talk to each other through a simple JSON protoco
 
 Stack: Next.js 16 (App Router) + TypeScript + zod, npm workspaces. Every service can run on a free plan: Vercel Hobby, Upstash Redis, and the Gemini/Groq free tiers. No login.
 
+## Open Agentic Web conformance
+
+Each of the three sites is an **open agentic website** per the
+[Worldwide Agentic Web MVP spec](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md) (Profile 0.3):
+
+| Spec requirement | Where |
+|---|---|
+| Public `agent-manifest.json` (name, `front_man`, `hocon`, router, `allowed_peers`) with CORS | `apps/<app>/agent/agent-manifest.json` → served at `/agent-manifest.json` |
+| Resolved Neuro SAN network definition (JSON) | `apps/<app>/agent/<network>.hocon` → built to `/<network>.network.json` |
+| `links.json`, discovery files, action bridge | built by `scripts/build-agent-sites.mjs` (uses the reference `build_network.mjs`) |
+| Browser runtime | `vendor/agentify-website/runtime` (reference runtime, unchanged) → served at `/runtime/` |
+| Interface | **🤖 Ask …** drawer on every page (`components/AgentAssistant.tsx`, `agent/site.js`) |
+| LLM + key settings (BYOK) | **⚙ AI model settings** in the drawer; default is LearnSphere's free router `/api/llm/v1` (`publisher_funded`: fallback chain Groq → Cerebras → Gemini → Mistral → OpenRouter free tiers, token cap, cache of identical requests), a visitor key goes to `byok_router` only |
+| Grounded capabilities (site actions) | `agent/site-actions.js`: LearnSphere `get_learning_state`, `start_learning`, `submit_practice`*, `submit_essays`* (*irreversible → confirmation dialog); OpenLab `get_learning_material`; VerifyLab `get_rubric`, `verify_assessment` |
+| Peer-site loading with consent | LearnSphere's tutor lists `…/openlab_guide` and `…/verifylab_assessor` as tools. After the visitor allows the consent card, the partner's network runs **in the visitor's browser** on the caller's router; its reads run in a hidden frame on the partner's origin (`agent/bridge/bridge-actions.js`) |
+| Trust boundary | Answer keys stay on OpenLab's server; grading and Ed25519 signing stay on VerifyLab's server; `verify_assessment` is shared only with LearnSphere's origin |
+
+Network URLs (local): `http://localhost:3000/learnsphere_tutor` (2 agents: `learnsphere_tutor` + `progress_coach`),
+`http://127.0.0.1:3001/openlab_guide`, `http://127.0.0.1:3002/verifylab_assessor`.
+Partners run on `127.0.0.1` and LearnSphere on `localhost` so the runtime's local key cookie never reaches a partner.
+
+The agentic layer sits on top of the original server-to-server protocol below: the assistant calls the same
+session API as the page's buttons, so the trace, signatures and Passport work the same either way.
+Everything in the published network files (including instructions) is public by design.
+
+`npm run dev` and `npm run build` regenerate each app's `public/` folder first (`predev`/`prebuild`).
+To check the agent files only: `npm run agent:build -w apps/learnsphere` (or `openlab`, `verifylab`).
+End-to-end check without an LLM key: see [`tests/e2e/README.md`](tests/e2e/README.md).
+
 ## Run locally
 
 ```bash
@@ -18,7 +47,7 @@ npm install
 npm run dev          # starts all three apps
 ```
 
-Open http://localhost:3000, pick the competency, and follow the flow. Locally nothing else is required: data is kept in memory, each agent creates a temporary signing key, and essays are graded by the keyword stub.
+Open http://localhost:3000, pick the competency, and follow the flow, or open **🤖 Ask LearnSphere**. Locally nothing else is required: data is kept in memory, each agent creates a temporary signing key, and essays are graded by the keyword stub. The assistant needs a model: set at least one of `GROQ_API_KEY`, `CEREBRAS_API_KEY`, `GEMINI_API_KEY`, `MISTRAL_API_KEY`, `OPENROUTER_API_KEY` in `apps/learnsphere/.env.local` for the free router, or add your own key in ⚙ AI model settings. Afterwards, delete the saved setup there and close the tab.
 
 Optional: `npm run keys` writes a fixed Ed25519 key for each agent into `apps/<agent>/.env.local`.
 

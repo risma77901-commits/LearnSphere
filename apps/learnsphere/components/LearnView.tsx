@@ -18,6 +18,22 @@ export function LearnView({ id }: { id: string }) {
     fetch(`/api/session/${id}`).then((r) => r.json()).then(setS);
   }, [id]);
 
+  // The assistant (public/site-actions.js) runs the same session API as the buttons.
+  // It announces work in progress and changes, so this page shows them too.
+  useEffect(() => {
+    const onBusy = (e: Event) => setBusy((e as CustomEvent<string | null>).detail ?? undefined);
+    const onUpdated = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== id) return;
+      fetch(`/api/session/${id}`, { cache: "no-store" }).then((r) => r.json()).then(setS);
+    };
+    window.addEventListener("learnsphere:busy", onBusy);
+    window.addEventListener("learnsphere:session-updated", onUpdated);
+    return () => {
+      window.removeEventListener("learnsphere:busy", onBusy);
+      window.removeEventListener("learnsphere:session-updated", onUpdated);
+    };
+  }, [id]);
+
   // New activity (e.g. remedial) or new assessment → clear old inputs.
   const activityId = s?.activity.activityId;
   const assessmentId = s?.assessment?.assessmentId;
@@ -45,6 +61,11 @@ export function LearnView({ id }: { id: string }) {
     window.addEventListener("message", onMsg);
     return () => window.removeEventListener("message", onMsg);
   }, [s?.activity.simulation.embedUrl]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Share the simulation interactions with the assistant's submit_practice action.
+  useEffect(() => {
+    (window as unknown as { __learnsphereInteractions?: SimulationInteraction[] }).__learnsphereInteractions = interactions;
+  }, [interactions]);
 
   async function post(path: string, body: unknown, pending: string) {
     setBusy(pending);

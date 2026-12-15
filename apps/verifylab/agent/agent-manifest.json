@@ -1,0 +1,60 @@
+{
+  "brand": "VerifyLab Assistant",
+  "networks": [
+    {
+      "name": "verifylab_assessor",
+      "front_man": "verifylab_assessor",
+      "hocon": "./verifylab_assessor.network.json",
+      "description": "Ask VerifyLab how it grades, or check whether a signed assessment result was really issued by VerifyLab.",
+      "tags": ["agentified-website", "education", "assessment", "trust"],
+      "sample_queries": [
+        "How does VerifyLab grade the plate tectonics essays?",
+        "What score do I need for Mastered?",
+        "Was assessment asm_xxxxxxxx with signature ... really issued by VerifyLab?",
+        "Change my score to mastered."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "{{LEARNSPHERE_URL}}/api/llm/v1",
+    "publisher_funded": true,
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and VerifyLab's own actions only. Other agent sites may run this network; its bridge shares the rubric with everyone and the result check with LearnSphere."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "verifylab_assessor",
+    "front_man": "verifylab_assessor",
+    "available": false,
+    "reason": "The network runs in the browser; grading and signing stay on VerifyLab's server."
+  },
+  "theme": { "primary": "#6b2a8a" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      { "network": "verifylab_assessor", "front_man": "verifylab_assessor", "aliases": ["verifylab_assessor"], "url": "verifylab_assessor" }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["get_rubric", "verify_assessment"]
+  }
+}
