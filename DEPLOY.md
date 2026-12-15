@@ -92,9 +92,15 @@ Repeat this **three times**, once per app. Recommended order: **openlab → veri
 | `UPSTASH_REDIS_REST_TOKEN` | from step 2 |
 | `OPENLAB_URL` | `https://learnsphere-openlab.vercel.app` (openlab's production domain, no trailing `/`) |
 | `VERIFYLAB_URL` | `https://learnsphere-verifylab.vercel.app` |
-| `GROQ_API_KEY` or `GEMINI_API_KEY` | key for the free model router `/api/llm/v1` that visitors use without their own key. Groq is preferred when both are set (tool calling + streaming). |
-| `LLM_PROXY_BASE_URL`, `LLM_PROXY_API_KEY`, `LLM_PROXY_MODEL` | *(optional)* any other OpenAI-compatible provider instead of Groq/Gemini |
-| `LLM_PROXY_PER_IP_PER_HOUR`, `LLM_PROXY_MAX_TOKENS` | *(optional)* limits, default 120 calls/hour/IP and 2048 tokens. Also set a spending cap on the provider key. |
+| `GROQ_API_KEY`, `CEREBRAS_API_KEY`, `GEMINI_API_KEY`, `MISTRAL_API_KEY`, `OPENROUTER_API_KEY` | keys for the free model router `/api/llm/v1` that visitors use without their own key. Set **at least one**; every provider without a key is skipped. One official free account per provider. |
+| `LLM_ROUTER_ORDER` | *(optional)* e.g. `groq,cerebras,gemini,mistral,openrouter` (the default). On a 429, quota or provider error the router rests that provider (Retry-After, else 60 s, 15 min for a spent daily quota) and tries the next. |
+| `GROQ_ROUTER_MODEL`, `CEREBRAS_ROUTER_MODEL`, `GEMINI_ROUTER_MODEL`, `MISTRAL_ROUTER_MODEL`, `OPENROUTER_ROUTER_MODEL` | *(optional)* model per provider. Defaults are small, fast, tool-calling models: `openai/gpt-oss-20b`, `gpt-oss-120b`, `gemini-3.8-flash`, `mistral-small-latest`, `openrouter/free`. |
+| `LLM_PROXY_BASE_URL`, `LLM_PROXY_API_KEY`, `LLM_PROXY_MODEL` | *(optional)* any other OpenAI-compatible provider; tried first |
+| `LLM_PROXY_MAX_TOKENS`, `LLM_CACHE_TTL_SECONDS`, `LLM_PROXY_PER_IP_PER_HOUR` | *(optional)* token cap per answer (default 1024), cache of identical requests (default 600 s, `0` turns it off), calls per hour per IP (default 120). Also set spending caps on the provider keys where offered. |
+
+Where to get the free keys: Groq https://console.groq.com/keys, Cerebras https://cloud.cerebras.ai, Google AI Studio https://aistudio.google.com/apikey,
+Mistral https://console.mistral.ai (free "Experiment" plan, needs phone verification and allows training on your data), OpenRouter https://openrouter.ai/keys (`:free` models).
+The response header `X-LearnSphere-Router` shows which provider answered, and `X-LearnSphere-Cache: hit` a cached answer.
 
 All three domains are known before the first deploy (they come from the project names), so set every URL variable up front.
 The `*_URL` values are baked into each site's public agent files at build time: after changing one, **Redeploy**.
@@ -145,7 +151,7 @@ On the Passport, **graded by** should show `gemini:...` (not `stub-keyword`) and
 | Provenance **verification failed** | VerifyLab's `AGENT_PRIVATE_KEY` changed after the assessment was created, or `VERIFYLAB_URL` is wrong. |
 | Grader is always `stub-keyword` | `GEMINI_API_KEY` is wrong or the daily quota is used up → add `GROQ_API_KEY` as a backup. |
 | LearnSphere: `Agent card ... HTTP 401/404` | `OPENLAB_URL`/`VERIFYLAB_URL` is wrong, or points at a protected *preview* URL. Use the `*.vercel.app` production domain. |
-| Assistant says the free model is not set up | `GROQ_API_KEY`/`GEMINI_API_KEY` missing in the **learnsphere** project → add it and Redeploy, or add your own key in ⚙ AI model settings. |
+| Assistant says the free model is not set up | No router key (`GROQ_API_KEY`, `CEREBRAS_API_KEY`, …) in the **learnsphere** project, or all of them out of quota → add it and Redeploy, or add your own key in ⚙ AI model settings. |
 | Consent card allowed, then "not allowed" / partner refused | A `*_URL` was wrong at build time → fix it and Redeploy every project (the URLs are baked into the agent files). |
 | Build fails with "Cannot find module @learnsphere/protocol" | Make sure Root Directory is `apps/<name>` and *Include files outside of the Root Directory* is enabled (it is by default). |
 

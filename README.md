@@ -23,7 +23,7 @@ Each of the three sites is an **open agentic website** per the
 | `links.json`, discovery files, action bridge | built by `scripts/build-agent-sites.mjs` (uses the reference `build_network.mjs`) |
 | Browser runtime | `vendor/agentify-website/runtime` (reference runtime, unchanged) → served at `/runtime/` |
 | Interface | **🤖 Ask …** drawer on every page (`components/AgentAssistant.tsx`, `agent/site.js`) |
-| LLM + key settings (BYOK) | **⚙ AI model settings** in the drawer; default is LearnSphere's free router `/api/llm/v1` (`publisher_funded`), a visitor key goes to `byok_router` only |
+| LLM + key settings (BYOK) | **⚙ AI model settings** in the drawer; default is LearnSphere's free router `/api/llm/v1` (`publisher_funded`: fallback chain Groq → Cerebras → Gemini → Mistral → OpenRouter free tiers, token cap, cache of identical requests), a visitor key goes to `byok_router` only |
 | Grounded capabilities (site actions) | `agent/site-actions.js`: LearnSphere `get_learning_state`, `start_learning`, `submit_practice`*, `submit_essays`* (*irreversible → confirmation dialog); OpenLab `get_learning_material`; VerifyLab `get_rubric`, `verify_assessment` |
 | Peer-site loading with consent | LearnSphere's tutor lists `…/openlab_guide` and `…/verifylab_assessor` as tools. After the visitor allows the consent card, the partner's network runs **in the visitor's browser** on the caller's router; its reads run in a hidden frame on the partner's origin (`agent/bridge/bridge-actions.js`) |
 | Trust boundary | Answer keys stay on OpenLab's server; grading and Ed25519 signing stay on VerifyLab's server; `verify_assessment` is shared only with LearnSphere's origin |
@@ -47,7 +47,7 @@ npm install
 npm run dev          # starts all three apps
 ```
 
-Open http://localhost:3000, pick the competency, and follow the flow, or open **🤖 Ask LearnSphere**. Locally nothing else is required: data is kept in memory, each agent creates a temporary signing key, and essays are graded by the keyword stub. The assistant needs a model: set `GROQ_API_KEY` (or `GEMINI_API_KEY`) in `apps/learnsphere/.env.local` for the free router, or add your own key in ⚙ AI model settings. Afterwards, delete the saved setup there and close the tab.
+Open http://localhost:3000, pick the competency, and follow the flow, or open **🤖 Ask LearnSphere**. Locally nothing else is required: data is kept in memory, each agent creates a temporary signing key, and essays are graded by the keyword stub. The assistant needs a model: set at least one of `GROQ_API_KEY`, `CEREBRAS_API_KEY`, `GEMINI_API_KEY`, `MISTRAL_API_KEY`, `OPENROUTER_API_KEY` in `apps/learnsphere/.env.local` for the free router, or add your own key in ⚙ AI model settings. Afterwards, delete the saved setup there and close the tab.
 
 Optional: `npm run keys` writes a fixed Ed25519 key for each agent into `apps/<agent>/.env.local`.
 
