@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { SimulationInteraction } from "@learnsphere/protocol/shared";
 import type { LearningSession } from "@/lib/types";
 import { AgentTrace } from "./AgentTrace";
@@ -8,15 +8,28 @@ import { Markdown } from "./Markdown";
 
 export function LearnView({ id }: { id: string }) {
   const [s, setS] = useState<LearningSession>();
+  const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState<string>();
   const [err, setErr] = useState<string>();
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [essays, setEssays] = useState<Record<string, string>>({});
   const [interactions, setInteractions] = useState<SimulationInteraction[]>([]);
 
-  useEffect(() => {
-    fetch(`/api/session/${id}`).then((r) => r.json()).then(setS);
+  // Load (or reload) the session. A missing or expired session shows a message instead of crashing.
+  const load = useCallback(async () => {
+    try {
+      const r = await fetch(`/api/session/${id}`, { cache: "no-store" });
+      if (r.status === 404) return setMissing(true);
+      const data = await r.json();
+      if (r.ok && data?.activity) setS(data);
+    } catch {
+      /* keep what is on screen; the next update retries */
+    }
   }, [id]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   // The assistant (public/site-actions.js) runs the same session API as the buttons.
   // It announces work in progress and changes, so this page shows them too.
@@ -24,7 +37,7 @@ export function LearnView({ id }: { id: string }) {
     const onBusy = (e: Event) => setBusy((e as CustomEvent<string | null>).detail ?? undefined);
     const onUpdated = (e: Event) => {
       if ((e as CustomEvent<string>).detail !== id) return;
-      fetch(`/api/session/${id}`, { cache: "no-store" }).then((r) => r.json()).then(setS);
+      load();
     };
     window.addEventListener("learnsphere:busy", onBusy);
     window.addEventListener("learnsphere:session-updated", onUpdated);
@@ -32,7 +45,7 @@ export function LearnView({ id }: { id: string }) {
       window.removeEventListener("learnsphere:busy", onBusy);
       window.removeEventListener("learnsphere:session-updated", onUpdated);
     };
-  }, [id]);
+  }, [id, load]);
 
   // New activity (e.g. remedial) or new assessment → clear old inputs.
   const activityId = s?.activity.activityId;
@@ -70,13 +83,30 @@ export function LearnView({ id }: { id: string }) {
   async function post(path: string, body: unknown, pending: string) {
     setBusy(pending);
     setErr(undefined);
-    const res = await fetch(`/api/session/${id}/${path}`, { method: "POST", body: JSON.stringify(body) });
-    const data = await res.json();
-    if (!res.ok) setErr(data.error);
-    setS(data.session ?? data);
-    setBusy(undefined);
+    try {
+      const res = await fetch(`/api/session/${id}/${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const data = await res.json().catch(() => ({ error: `LearnSphere answered HTTP ${res.status} (the step may have timed out). Reload the page to see where it stands.` }));
+      if (!res.ok) setErr(data.error ?? `HTTP ${res.status}`);
+      const next = data.session ?? data;
+      if (next?.activity) setS(next);
+    } catch (e) {
+      setErr(`Could not reach LearnSphere: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      // Never leave the buttons stuck on "Working…".
+      setBusy(undefined);
+    }
   }
 
+  if (missing)
+    return (
+      <main>
+        <div className="card">
+          <h2>Session not found</h2>
+          <p className="muted">This learning session does not exist or has expired.</p>
+          <a className="btn" href="/">Start a new lesson →</a>
+        </div>
+      </main>
+    );
   if (!s) return <main><p className="muted">Loading your session…</p></main>;
   const p = s.passport;
   const stages = ["practice", "assessment", "done"] as const;
@@ -142,7 +172,8 @@ export function LearnView({ id }: { id: string }) {
               <div className="actions">
                 <button
                   className="btn"
-                  disabled={!!busy}
+                  disabled={!!busy || s.activity.practice.some((q) => !answers[q.id])}
+                  title={s.activity.practice.some((q) => !answers[q.id]) ? "Answer every question first" : undefined}
                   onClick={() =>
                     post(
                       "practice",
@@ -189,10 +220,11 @@ export function LearnView({ id }: { id: string }) {
               <div className="actions">
                 <button
                   className="btn"
-                  disabled={!!busy}
+                  disabled={!!busy || s.assessment.scenarios.some((sc) => !essays[sc.id]?.trim())}
+                  title={s.assessment.scenarios.some((sc) => !essays[sc.id]?.trim()) ? "Write an answer for every scenario first" : undefined}
                   onClick={() => post(
                       "assessment",
-                      { answers: s.assessment!.scenarios.map((sc) => ({ scenarioId: sc.id, essay: essays[sc.id] || "-" })) },
+                      { answers: s.assessment!.scenarios.map((sc) => ({ scenarioId: sc.id, essay: essays[sc.id].trim() })) },
                       "VerifyLab is grading the essays against the rubric…",
                     )}
                 >

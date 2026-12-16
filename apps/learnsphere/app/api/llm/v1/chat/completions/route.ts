@@ -61,6 +61,9 @@ export async function POST(req: Request) {
   } catch {
     return text(400, "The request body is not valid JSON.", origin);
   }
+  if (!body || typeof body !== "object" || Array.isArray(body) || !Array.isArray(body.messages)) {
+    return text(400, "The request body must be a chat completions object with messages.", origin);
+  }
 
   const key = cacheKey(body);
   const hit = cacheGet(key);

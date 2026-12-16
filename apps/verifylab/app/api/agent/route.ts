@@ -20,6 +20,10 @@ export async function POST(req: Request) {
       return { assessmentId: record.assessmentId, scenarios, rubricId: RUBRIC_ID };
     },
     "assessment.grade": async (p) => {
+      // One assessment, one result: a retry gets the result already issued instead of a
+      // second grade that would replace it (and make the first signature "not issued").
+      const already = await issued.get(p.assessmentId);
+      if (already) return already;
       const result = await grade(p);
       // Source signature over the result itself, so it can be re-verified at any time (Learning Passport).
       const signed = { result, signature: signPayload(result, keys()) };

@@ -39,6 +39,18 @@ function stubScore(essay: string, expect: { boundary: string; depth: string }): 
   return { scores: [boundary, quake, reasoning], reasons, gaps };
 }
 
+/** Total time for all LLM graders, and for one of them. VerifyLab's function limit is 60 s. */
+const GRADING_BUDGET_MS = 40_000;
+const PROVIDER_TIMEOUT_MS = 25_000;
+
+function withTimeout<T>(work: Promise<T>, ms: number, name: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${name} took longer than ${ms} ms`)), ms);
+  });
+  return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
+}
+
 const clamp = (n: number, max: number) => Math.max(0, Math.min(max, Math.round(n)));
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -62,12 +74,20 @@ export async function grade(req: GradeRequest): Promise<AssessmentResult> {
   let overall: string | undefined;
   let gradedBy: string;
 
-  // Try each LLM provider in turn; if all fail → stub.
+  // Try each LLM provider in turn; if all fail → stub. A shared time budget keeps the whole
+  // grade (and the stub fallback) inside the serverless time limit, so a hanging provider
+  // cannot turn into a timeout for LearnSphere.
   let llm: LlmGrade | undefined;
   let llmName = "";
+  const deadline = Date.now() + GRADING_BUDGET_MS;
   for (const p of providerChain()) {
+    const left = deadline - Date.now();
+    if (left < 3_000) {
+      console.warn(`[verifylab] Grading time budget used up; skipping ${p.name}.`);
+      break;
+    }
     try {
-      llm = await p.grade(items);
+      llm = await withTimeout(p.grade(items), Math.min(left, PROVIDER_TIMEOUT_MS), p.name);
       llmName = `${p.name}:${p.model}`;
       break;
     } catch (e) {
@@ -106,7 +126,10 @@ export async function grade(req: GradeRequest): Promise<AssessmentResult> {
   const score = round1(rubric.reduce((a, r) => a + r.points, 0));
   const maxScore = CRITERIA.reduce((a, c) => a + c.maxPoints, 0);
   // Status is decided in code from the rubric threshold, not by the model's opinion.
-  const mastered = score >= maxScore * THRESHOLD;
+  // Compare with the threshold as published in the result (rounded like the score), so a
+  // score equal to the threshold shown on the Passport counts as mastered.
+  const threshold = round1(maxScore * THRESHOLD);
+  const mastered = score >= threshold;
 
   return {
     assessmentId: req.assessmentId,
@@ -114,7 +137,7 @@ export async function grade(req: GradeRequest): Promise<AssessmentResult> {
     status: mastered ? "mastered" : "not_mastered",
     score,
     maxScore,
-    threshold: round1(maxScore * THRESHOLD),
+    threshold,
     rubricId: RUBRIC_ID,
     rubric,
     reasoning:

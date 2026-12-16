@@ -36,9 +36,15 @@ async function postSession(path, body, busyText) {
   if (!id) return { ok: false, reason: "No learning session is open. Start one first." };
   notify("learnsphere:busy", busyText);
   try {
-    const res = await fetch(`/api/session/${encodeURIComponent(id)}/${path}`, { method: "POST", body: JSON.stringify(body) });
-    const data = await res.json();
+    const res = await fetch(`/api/session/${encodeURIComponent(id)}/${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
     if (res.status === 404) return { ok: false, reason: "This learning session was not found." };
+    // 400/409: the server refused before contacting any agent, so nothing changed.
+    if (res.status === 400 || res.status === 409) return { ok: false, reason: data.error || `HTTP ${res.status}` };
     if (!res.ok) {
       // The server ran the step, and an agent call failed; the session holds the trace.
       throw new Error(data.error || `HTTP ${res.status}`);
@@ -122,8 +128,12 @@ class SiteActions {
       async execute(args) {
         notify("learnsphere:busy", "LearnSphere is asking OpenLab for material…");
         try {
-          const res = await fetch("/api/session", { method: "POST", body: JSON.stringify({ competencyId: args.competencyId }) });
-          const data = await res.json();
+          const res = await fetch("/api/session", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ competencyId: args.competencyId }),
+          });
+          const data = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
           notify("learnsphere:navigate", `/learn/${data.id}`);
           return { ok: true, sessionId: data.id, page: `/learn/${data.id}` };

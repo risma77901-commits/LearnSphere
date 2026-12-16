@@ -20,7 +20,7 @@ export function newId(prefix: string) {
 
 /** Fetch & validate the agent card at a base URL. */
 export async function fetchAgentCard(baseUrl: string): Promise<AgentCard> {
-  const res = await fetch(new URL(AGENT_CARD_PATH, baseUrl), { cache: "no-store" });
+  const res = await fetch(new URL(AGENT_CARD_PATH, baseUrl), { cache: "no-store", signal: AbortSignal.timeout(10_000) });
   if (!res.ok) throw new Error(`Agent card ${baseUrl} -> HTTP ${res.status}`);
   return AgentCard.parse(await res.json());
 }
@@ -41,6 +41,8 @@ export async function sendAgentMessage<I extends Intent>(opts: {
   intent: I;
   reason: string;
   payload: Req<I>;
+  /** Give up after this long, so the caller can still answer before its own time limit. */
+  timeoutMs?: number;
 }): Promise<SendResult<I>> {
   const schemas = IntentSchemas[opts.intent];
   const message: AgentMessage = {
@@ -59,8 +61,17 @@ export async function sendAgentMessage<I extends Intent>(opts: {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(message),
     cache: "no-store",
+    signal: AbortSignal.timeout(opts.timeoutMs ?? 50_000),
   });
-  const reply = AgentReply.parse(await res.json());
+  // A platform error page (such as a 504 timeout) is not an AgentReply: say what happened.
+  const text = await res.text();
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    throw new Error(`${opts.to} answered ${opts.intent} with HTTP ${res.status} and no agent reply: ${text.slice(0, 120)}`);
+  }
+  const reply = AgentReply.parse(body);
   if (reply.status !== "ok") {
     throw new Error(`${opts.to} rejected ${opts.intent}: ${reply.error?.code} ${reply.error?.message}`);
   }
