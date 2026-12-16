@@ -12,14 +12,16 @@ export default function Home() {
   async function start(competencyId: string) {
     setBusy(true);
     setErr(undefined);
-    const res = await fetch("/api/session", { method: "POST", body: JSON.stringify({ competencyId }) });
-    const data = await res.json();
-    if (!res.ok) {
-      setErr(data.error);
+    try {
+      const res = await fetch("/api/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ competencyId }) });
+      const data = await res.json().catch(() => ({ error: `LearnSphere answered HTTP ${res.status}. Please try again.` }));
+      if (!res.ok || !data.id) throw new Error(data.error ?? `HTTP ${res.status}`);
+      router.push(`/learn/${data.id}`);
+    } catch (e) {
+      // Network errors and timeouts must not leave the button stuck on "busy".
+      setErr(e instanceof Error ? e.message : String(e));
       setBusy(false);
-      return;
     }
-    router.push(`/learn/${data.id}`);
   }
 
   return (

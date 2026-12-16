@@ -8,9 +8,14 @@ export const maxDuration = 60;
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const s = await getSession((await ctx.params).id);
   if (!s) return Response.json({ error: "not_found" }, { status: 404 });
-  const { answers } = GradeRequest.pick({ answers: true }).parse(await req.json());
+  // Without this, essays sent again after "Mastered" would be re-graded and could overwrite the Passport.
+  if (s.stage !== "assessment" || !s.assessment) {
+    return Response.json({ error: `This session is at the ${s.stage} stage, so essays cannot be submitted now.`, session: s }, { status: 409 });
+  }
+  const body = GradeRequest.pick({ answers: true }).safeParse(await req.json().catch(() => null));
+  if (!body.success) return Response.json({ error: `Bad essay submission: ${body.error.message}`, session: s }, { status: 400 });
   try {
-    await withSave(s, () => submitEssays(s, answers));
+    await withSave(s, () => submitEssays(s, body.data.answers));
     return Response.json(s);
   } catch (e) {
     return Response.json({ error: String(e), session: s }, { status: 502 });

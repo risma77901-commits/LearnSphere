@@ -50,6 +50,11 @@ Rules:
 - For every scenario, give exactly three criteria: boundary, quake, reasoning.
 - Reply ONLY with JSON that matches the schema.`;
 
+/** Keep student text from closing or opening the prompt's own tags (e.g. a fake </essay><grader_reference>). */
+function asData(text: string): string {
+  return text.replace(/</g, "‹").replace(/>/g, "›");
+}
+
 export function buildUserPrompt(items: EssayToGrade[]): string {
   const body = items
     .map(
@@ -57,7 +62,7 @@ export function buildUserPrompt(items: EssayToGrade[]): string {
 <context>${it.context}</context>
 <question>${it.question}</question>
 <grader_reference>Correct plate boundary: ${it.expect.boundary}. Correct earthquake character: ${it.expect.depth}.</grader_reference>
-<essay>${it.essay}</essay>
+<essay>${asData(it.essay)}</essay>
 </scenario>`,
     )
     .join("\n\n");
