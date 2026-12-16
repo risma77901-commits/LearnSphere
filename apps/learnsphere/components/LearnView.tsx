@@ -77,58 +77,84 @@ export function LearnView({ id }: { id: string }) {
     setBusy(undefined);
   }
 
-  if (!s) return <main>Loading…</main>;
+  if (!s) return <main><p className="muted">Loading your session…</p></main>;
   const p = s.passport;
+  const stages = ["practice", "assessment", "done"] as const;
+  const at = stages.indexOf(s.stage);
+  const stepClass = (i: number) => (i < at ? "done" : i === at ? "active" : "");
 
   return (
     <main className="layout">
       <section>
-        <p className="muted">{s.competency.title}</p>
+        <div className="page-head">
+          <p className="eyebrow">Your learning session</p>
+          <h1>{s.competency.title}</h1>
+          <ol className="stepper" aria-label="Progress">
+            <li className={stepClass(0)}><span>{at > 0 ? "✓" : "1"}</span>Learn &amp; practice</li>
+            <li className={stepClass(1)}><span>{at > 1 ? "✓" : "2"}</span>Transfer assessment</li>
+            <li className={stepClass(2)}><span>3</span>Learning Passport</li>
+          </ol>
+        </div>
+
         {p.status !== "in_progress" && (
-          <div className="card">
-            Passport status: <span className={`badge ${p.status === "mastered" ? "ok" : "no"}`}>{p.status === "mastered" ? "Mastered" : "Not yet mastered"}</span>{" "}
-            <a href={`/passport/${s.id}`}>View Learning Passport →</a>
-            {p.status === "not_mastered" && s.stage === "practice" && <p className="muted">LearnSphere has automatically requested remedial work from OpenLab. Complete the activity below.</p>}
+          <div className={`card status-banner ${p.status === "mastered" ? "yes" : "not"}`}>
+            <span>Passport status</span>
+            <span className={`badge badge-lg ${p.status === "mastered" ? "ok" : "no"}`}>{p.status === "mastered" ? "Mastered" : "Not yet mastered"}</span>
+            <a href={`/passport/${s.id}`} style={{ marginLeft: "auto" }}>View Learning Passport →</a>
+            {p.status === "not_mastered" && s.stage === "practice" && (
+              <p className="muted" style={{ flexBasis: "100%", margin: 0 }}>
+                LearnSphere has automatically requested remedial work from OpenLab. Complete the activity below.
+              </p>
+            )}
           </div>
         )}
 
         {s.stage === "practice" && (
           <>
             <div className="card">
-              <span className="badge">from OpenLab · {s.activity.level}</span>
+              <span className="badge src-openlab">from OpenLab · {s.activity.level}</span>
               <h2>{s.activity.title}</h2>
-              <Markdown source={s.activity.material} />
+              <div className="material">
+                <Markdown source={s.activity.material} />
+              </div>
             </div>
             <div className="card">
-              <p className="muted">{s.activity.simulation.description}</p>
-              <iframe src={s.activity.simulation.embedUrl} style={{ width: "100%", height: 520, border: 0 }} title="OpenLab simulation" />
-              <p className="muted">Interactions recorded: {interactions.length}</p>
+              <p className="eyebrow">Interactive simulation · OpenLab</p>
+              <p className="muted" style={{ marginTop: 0 }}>{s.activity.simulation.description}</p>
+              <iframe src={s.activity.simulation.embedUrl} className="sim-frame" title="OpenLab simulation" />
+              <div className="counter">Interactions recorded: <b>{interactions.length}</b></div>
             </div>
             <div className="card" id="practice">
-              <h3>Practice</h3>
-              {s.activity.practice.map((q) => (
-                <div key={q.id} style={{ marginBottom: 12 }}>
-                  <div>{q.prompt}</div>
-                  {q.choices?.map((c) => (
-                    <label key={c} style={{ marginRight: 12 }}>
-                      <input type="radio" name={q.id} checked={answers[q.id] === c} onChange={() => setAnswers({ ...answers, [q.id]: c })} /> {c}
-                    </label>
-                  ))}
+              <p className="eyebrow">Checked by OpenLab</p>
+              <h2>Practice</h2>
+              {s.activity.practice.map((q, n) => (
+                <div key={q.id} className="q">
+                  <div className="q-prompt"><span className="q-num">{n + 1}.</span>{q.prompt}</div>
+                  <div className="choices">
+                    {q.choices?.map((c) => (
+                      <label key={c} className="choice">
+                        <input type="radio" name={q.id} checked={answers[q.id] === c} onChange={() => setAnswers({ ...answers, [q.id]: c })} /> {c}
+                      </label>
+                    ))}
+                  </div>
                 </div>
               ))}
-              <button
-                className="btn"
-                disabled={!!busy}
-                onClick={() =>
-                  post(
-                    "practice",
-                    { answers: Object.entries(answers).map(([questionId, answer]) => ({ questionId, answer })), interactions },
-                    "LearnSphere is asking OpenLab to check the practice, then asking VerifyLab for scenarios…",
-                  )
-                }
-              >
-                {busy ? "Working…" : "Submit practice"}
-              </button>
+              <div className="actions">
+                <button
+                  className="btn"
+                  disabled={!!busy}
+                  onClick={() =>
+                    post(
+                      "practice",
+                      { answers: Object.entries(answers).map(([questionId, answer]) => ({ questionId, answer })), interactions },
+                      "LearnSphere is asking OpenLab to check the practice, then asking VerifyLab for scenarios…",
+                    )
+                  }
+                >
+                  {busy ? "Working…" : "Submit practice →"}
+                </button>
+                <span className="muted" style={{ fontSize: 13 }}>{Object.keys(answers).length}/{s.activity.practice.length} answered</span>
+              </div>
             </div>
           </>
         )}
@@ -137,39 +163,52 @@ export function LearnView({ id }: { id: string }) {
           <>
             {s.practiceResult && (
               <div className="card">
-                <b>Practice result (OpenLab):</b> {s.practiceResult.correct}/{s.practiceResult.total}
-                <ul>{s.practiceResult.feedback.map((f) => <li key={f.questionId}>{f.correct ? "✓" : "✗"} {f.note}</li>)}</ul>
+                <p className="eyebrow">Practice result · OpenLab</p>
+                <h3 style={{ margin: 0 }}>{s.practiceResult.correct}/{s.practiceResult.total} correct</h3>
+                <ul className="result-list">
+                  {s.practiceResult.feedback.map((f) => (
+                    <li key={f.questionId}>
+                      <span className={`mark ${f.correct ? "y" : "n"}`}>{f.correct ? "✓" : "✗"}</span> {f.note}
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
             <div className="card">
-              <span className="badge">from VerifyLab · {s.assessment.rubricId}</span>
+              <span className="badge src-verifylab">from VerifyLab · {s.assessment.rubricId}</span>
               <h2>Transfer assessment</h2>
-              {s.assessment.scenarios.map((sc) => (
-                <div key={sc.id} style={{ marginBottom: 16 }}>
-                  <p><i>{sc.context}</i></p>
-                  <p><b>{sc.question}</b></p>
-                  <textarea rows={5} value={essays[sc.id] ?? ""} onChange={(e) => setEssays({ ...essays, [sc.id]: e.target.value })} />
+              <p className="muted" style={{ marginTop: 0 }}>New situations you have not seen yet. Explain your reasoning in your own words.</p>
+              {s.assessment.scenarios.map((sc, n) => (
+                <div key={sc.id} className="scenario">
+                  <p className="eyebrow">Scenario {n + 1}</p>
+                  <p className="scenario-context">{sc.context}</p>
+                  <p className="scenario-q">{sc.question}</p>
+                  <textarea rows={5} placeholder="Write your answer…" value={essays[sc.id] ?? ""} onChange={(e) => setEssays({ ...essays, [sc.id]: e.target.value })} />
                 </div>
               ))}
-              <button
-                className="btn"
-                disabled={!!busy}
-                onClick={() => post(
-                    "assessment",
-                    { answers: s.assessment!.scenarios.map((sc) => ({ scenarioId: sc.id, essay: essays[sc.id] || "-" })) },
-                    "VerifyLab is grading the essays against the rubric…",
-                  )}
-              >
-                {busy ? "Grading…" : "Submit answers"}
-              </button>
+              <div className="actions">
+                <button
+                  className="btn"
+                  disabled={!!busy}
+                  onClick={() => post(
+                      "assessment",
+                      { answers: s.assessment!.scenarios.map((sc) => ({ scenarioId: sc.id, essay: essays[sc.id] || "-" })) },
+                      "VerifyLab is grading the essays against the rubric…",
+                    )}
+                >
+                  {busy ? "Grading…" : "Submit answers →"}
+                </button>
+              </div>
             </div>
           </>
         )}
 
         {s.stage === "done" && (
-          <div className="card">
-            <h2>Competency mastered 🎉</h2>
-            <a className="btn" href={`/passport/${s.id}`} style={{ textDecoration: "none" }}>Open Learning Passport</a>
+          <div className="card celebrate">
+            <div className="big">🎉</div>
+            <h2>Competency mastered</h2>
+            <p className="muted">VerifyLab signed the result and LearnSphere verified the signature.</p>
+            <a className="btn btn-lg" href={`/passport/${s.id}`}>Open Learning Passport →</a>
           </div>
         )}
         {err && <pre>{err}</pre>}
