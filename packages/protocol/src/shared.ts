@@ -2,3 +2,6 @@
 export * from "./constants";
 export * from "./schemas";
 export * from "./canonical";
+export * from "./verify";
+export * from "./did";
+export * from "./credential";

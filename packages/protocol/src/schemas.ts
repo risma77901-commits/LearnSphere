@@ -61,15 +61,18 @@ export const ActivityResponse = z.object({
     /** URL of the simulation page LearnSphere can embed (iframe). */
     embedUrl: z.string().url(),
     description: z.string(),
+    /** What there is to find in the simulation, so the host page can show what is left to try. */
+    states: z.array(z.object({ id: z.string(), label: z.string() })).default([]),
   }),
   practice: z.array(PracticeQuestion),
 });
 export type ActivityResponse = z.infer<typeof ActivityResponse>;
 
 // practice.submit --------------------------------------------------------
+/** One thing the student observed in a simulation: the state they set up and what they saw. */
 export const SimulationInteraction = z.object({
-  boundary: z.enum(["divergent", "convergent", "transform"]),
-  quakeType: z.string(),
+  state: z.string().min(1).max(40),
+  observation: z.string().max(200),
   at: z.string(),
 });
 export type SimulationInteraction = z.infer<typeof SimulationInteraction>;
@@ -77,7 +80,7 @@ export type SimulationInteraction = z.infer<typeof SimulationInteraction>;
 export const PracticeSubmit = z.object({
   activityId: z.string(),
   answers: z.array(z.object({ questionId: z.string(), answer: z.string() })),
-  interactions: z.array(SimulationInteraction).default([]),
+  interactions: z.array(SimulationInteraction).max(50).default([]),
 });
 export type PracticeSubmit = z.infer<typeof PracticeSubmit>;
 
@@ -101,31 +104,50 @@ export const ActivitySummary = z
     activityId: z.string(),
     level: z.enum(["initial", "remedial"]),
     topicsCovered: z.array(z.string()),
-    boundariesExplored: z.array(z.enum(["divergent", "convergent", "transform"])),
+    /** Simulation states the student tried, by id. Not what they answered. */
+    statesExplored: z.array(z.string()),
     practiceScore: z.object({ correct: z.number().int(), total: z.number().int() }),
   })
   .strict();
 export type ActivitySummary = z.infer<typeof ActivitySummary>;
 
 export const ScenarioRequest = z
-  .object({ competency: Competency, activitySummary: ActivitySummary })
+  .object({
+    competency: Competency,
+    activitySummary: ActivitySummary,
+    /** Ask for a specimen paper: questions that no real exam uses, for tours with prepared answers. */
+    specimen: z.literal(true).optional(),
+  })
   .strict();
 export type ScenarioRequest = z.infer<typeof ScenarioRequest>;
 
 export const Scenario = z.object({ id: z.string(), context: z.string(), question: z.string() });
 export type Scenario = z.infer<typeof Scenario>;
 
+/** The rubric as students may read it before they write. */
+export const PublicRubric = z.object({
+  criteria: z.array(z.object({ criterion: z.string(), maxPoints: z.number(), levels: z.string() })),
+  maxScore: z.number(),
+  /** Points needed for "mastered". */
+  threshold: z.number(),
+});
+export type PublicRubric = z.infer<typeof PublicRubric>;
+
 export const ScenarioResponse = z.object({
   assessmentId: z.string(),
   scenarios: z.array(Scenario).min(1).max(2),
   rubricId: z.string(),
+  rubric: PublicRubric.optional(),
 });
 export type ScenarioResponse = z.infer<typeof ScenarioResponse>;
+
+/** Characters per essay: room for a page of text, not for a book that the grader has to pay for. */
+export const ESSAY_MAX_LENGTH = 4000;
 
 export const GradeRequest = z
   .object({
     assessmentId: z.string(),
-    answers: z.array(z.object({ scenarioId: z.string(), essay: z.string().min(1) })),
+    answers: z.array(z.object({ scenarioId: z.string(), essay: z.string().min(1).max(ESSAY_MAX_LENGTH) })),
   })
   .strict();
 export type GradeRequest = z.infer<typeof GradeRequest>;
@@ -154,12 +176,16 @@ export const AssessmentResult = z.object({
   issuedAt: z.string(),
   /** Grading engine used, e.g. "gemini:gemini-3.8-flash" or "stub-keyword". */
   gradedBy: z.string(),
+  /** Set when the exam was a specimen paper. It is part of what is signed, so it can't be removed. */
+  specimen: z.literal(true).optional(),
 });
 export type AssessmentResult = z.infer<typeof AssessmentResult>;
 
 export const SignedAssessmentResult = z.object({
   result: AssessmentResult,
   signature: Signature,
+  /** The same result as a W3C Verifiable Credential, for wallets and other verifiers (credential.ts). */
+  credential: z.record(z.string(), z.unknown()).optional(),
 });
 export type SignedAssessmentResult = z.infer<typeof SignedAssessmentResult>;
 
