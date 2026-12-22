@@ -18,7 +18,8 @@ const step = (text) => console.log(`ok   ${text}`);
   page.setDefaultTimeout(20_000);
   const problems = [];
   const visited = [];
-  page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
+  // VerifyLab's refusal below is an HTTP 400, which browsers report as an error too.
+  page.on("console", (m) => m.type() === "error" && !m.location().url.endsWith("/api/agent") && problems.push(m.text()));
   page.on("pageerror", (e) => problems.push(String(e)));
   page.on("request", (r) => visited.push(new URL(r.url()).origin));
   const passport = (check) => page.waitForSelector(`.pass[data-check="${check}"]`);
