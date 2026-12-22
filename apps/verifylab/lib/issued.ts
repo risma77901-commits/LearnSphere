@@ -48,6 +48,9 @@ export async function issueOnce(assessmentId: string, grade: () => Promise<Asses
   const already = await register.get(assessmentId);
   if (already) return already;
   const signed = await sign(await grade());
+  // Grading takes a while. If the same exam was handed in twice at once, the first result counts.
+  const first = await register.get(assessmentId);
+  if (first) return first;
   await register.set(assessmentId, signed);
   return signed;
 }

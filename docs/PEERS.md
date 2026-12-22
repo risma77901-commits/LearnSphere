@@ -112,12 +112,13 @@ Three things to know:
 | `assessment.scenarios` | The competency, and a short summary: topics covered, simulation states tried, practice score | One or two questions about something new, and your public rubric |
 | `assessment.grade` | The answers to your questions | `{ result, signature }`, and a W3C credential if you like |
 
-Four things to know:
+Five things to know:
 
 - **Refuse anything extra.** A request may hold the competency and the summary. If there is an answer key in it, or a name, send it back.
 - **Sign the result itself**, not only the reply. That signature is what the Passport shows to the rest of the world.
 - **One exam, one result.** If you are asked to grade the same `assessmentId` again, return what you returned before.
 - **The verdict follows from the score.** `status` is `mastered` when `score` reaches `threshold`, and never otherwise.
+- **The quick tour asks for a specimen.** Its request also has `"specimen": true`, because the tour comes with prepared answers. Use a question that no real exam uses and put `"specimen": true` in the result, or refuse.
 
 ## Check it, then connect it
 
