@@ -1,9 +1,9 @@
-import { handleAgentRequest, signPayload } from "@learnsphere/protocol";
-import { issued } from "@/lib/issued";
+import { handleAgentRequest } from "@learnsphere/protocol";
+import { generateScenarios } from "@/lib/assessments";
 import { keys } from "@/lib/config";
-import { generateScenarios } from "@/lib/scenarios";
+import { publicRubric } from "@/lib/exams";
 import { grade } from "@/lib/grader";
-import { RUBRIC_ID } from "@/lib/rubric";
+import { issueOnce } from "@/lib/issued";
 
 /**
  * VerifyLab agent endpoint.
@@ -16,20 +16,9 @@ export const maxDuration = 60;
 export async function POST(req: Request) {
   return handleAgentRequest(req, "verifylab", keys(), {
     "assessment.scenarios": async (p) => {
-      const { record, scenarios } = await generateScenarios(p);
-      return { assessmentId: record.assessmentId, scenarios, rubricId: RUBRIC_ID };
+      const { record, exam, scenarios } = await generateScenarios(p);
+      return { assessmentId: record.assessmentId, scenarios, rubricId: exam.rubricId, rubric: publicRubric(exam) };
     },
-    "assessment.grade": async (p) => {
-      // One assessment, one result: a retry gets the result already issued instead of a
-      // second grade that would replace it (and make the first signature "not issued").
-      const already = await issued.get(p.assessmentId);
-      if (already) return already;
-      const result = await grade(p);
-      // Source signature over the result itself, so it can be re-verified at any time (Learning Passport).
-      const signed = { result, signature: signPayload(result, keys()) };
-      // Keep a register of issued results, so anyone holding one can ask VerifyLab to confirm it.
-      await issued.set(result.assessmentId, signed);
-      return signed;
-    },
+    "assessment.grade": (p) => issueOnce(p.assessmentId, () => grade(p)),
   });
 }

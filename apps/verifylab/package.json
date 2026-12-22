@@ -15,6 +15,7 @@
     "@anthropic-ai/sdk": "^1.18.0",
     "@google/genai": "^3.8.0",
     "@learnsphere/protocol": "*",
+    "@learnsphere/ui": "*",
     "next": "^16.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

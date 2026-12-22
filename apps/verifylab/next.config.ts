@@ -11,7 +11,7 @@ const PUBLIC_AGENT_FILES = [
 ];
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@learnsphere/protocol"],
+  transpilePackages: ["@learnsphere/protocol", "@learnsphere/ui"],
   devIndicators: false,
   async headers() {
     return [

@@ -1,5 +1,5 @@
 import "@learnsphere/protocol/env";
-import type { EssayToGrade, LlmGrade } from "../grading-prompt";
+import type { GradingJob, LlmGrade } from "../grading-prompt";
 import { CLAUDE_MODEL, gradeWithClaude } from "./claude";
 import { GEMINI_MODEL, gradeWithGemini } from "./gemini";
 import { GROQ_MODEL, gradeWithGroq } from "./groq";
@@ -10,7 +10,7 @@ interface Provider {
   name: ProviderName;
   model: string;
   available: () => boolean;
-  grade: (items: EssayToGrade[]) => Promise<LlmGrade>;
+  grade: (job: GradingJob) => Promise<LlmGrade>;
 }
 
 const PROVIDERS: Provider[] = [
