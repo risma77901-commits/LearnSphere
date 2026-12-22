@@ -49,7 +49,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <p>The examiner in the LearnSphere network. It writes new questions, marks the answers and signs the result. This is a demo: its results are not official qualifications.</p>
           </SiteFooter>
         </div>
-        <AgentAssistant name="VerifyLab" intro="VerifyLab's assessor agent explains the public rubric and confirms whether a signed result really came from VerifyLab. It cannot change any result." />
+        <AgentAssistant name="VerifyLab" intro="VerifyLab’s assessor agent explains the public rubric and confirms whether a signed result really came from VerifyLab. It cannot change any result." />
       </body>
     </html>
   );

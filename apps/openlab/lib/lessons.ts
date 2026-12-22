@@ -125,7 +125,7 @@ Take away any one step and it stops. If all the beetles hatch in the same shade,
           prompt: "What does natural selection change?",
           choices: ["An individual, during its life", "A population, over generations"],
           answer: "A population, over generations",
-          note: "Individuals live or die, have young or don't. The mix in the next generation is what shifts.",
+          note: "Individuals live or die, have young or don’t. The mix in the next generation is what shifts.",
         },
       ],
     },
@@ -137,21 +137,21 @@ The usual slip is to say that living things change **because they need to**. Nee
 - Those individuals **survived or had young** more often than the rest.
 - The trait is **inherited**, so more of the next generation has it.
 
-A new rat poison doesn't teach rats to resist it. A few rats could already survive it, they had the next litters, and a few years later most rats can.`,
+A new rat poison doesn’t teach rats to resist it. A few rats could already survive it, they had the next litters, and a few years later most rats can.`,
       questions: [
         {
           id: "br1",
           prompt: "A pond is treated with a new insecticide and most mosquito larvae die. The survivors most likely…",
           choices: ["learned to resist it", "could already resist it before it was used"],
           answer: "could already resist it before it was used",
-          note: "The insecticide didn't create the resistance. It removed almost everyone without it.",
+          note: "The insecticide didn’t create the resistance. It removed almost everyone without it.",
         },
         {
           id: "br2",
           prompt: "Where do new inherited differences come from?",
           choices: ["Random mutations, whether or not they help", "Mutations that appear because the animal needs them"],
           answer: "Random mutations, whether or not they help",
-          note: "Mutation is random. Selection is the part that isn't.",
+          note: "Mutation is random. Selection is the part that isn’t.",
         },
       ],
     },
@@ -180,7 +180,7 @@ Size only cures the second problem. Asking more people in the wrong place gives 
           prompt: "You want to know what a town of 1,000 people thinks about its night market. Which poll would you trust more?",
           choices: ["50 residents picked at random", "500 people at the night market"],
           answer: "50 residents picked at random",
-          note: "The 500 all chose to be at the market, so they lean one way. Fifty random residents don't.",
+          note: "The 500 all chose to be at the market, so they lean one way. Fifty random residents don’t.",
         },
         {
           id: "d2",
@@ -202,9 +202,9 @@ Size only cures the second problem. Asking more people in the wrong place gives 
       title: "Second look: luck or lean?",
       material: `## Two ways to be wrong
 - **Luck.** A small random sample can miss by chance, in either direction. The cure is to ask more people.
-- **Lean (bias).** Some kinds of people are more likely to be asked, so every result misses in the same direction. Asking more of them doesn't help. Ask different people.
+- **Lean (bias).** Some kinds of people are more likely to be asked, so every result misses in the same direction. Asking more of them doesn’t help. Ask different people.
 
-Check for lean first. If a sample leans, its size isn't worth arguing about.`,
+Check for lean first. If a sample leans, its size isn’t worth arguing about.`,
       questions: [
         {
           id: "dr1",

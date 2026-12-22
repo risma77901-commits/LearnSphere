@@ -46,7 +46,7 @@ const rows: Omit<TraceEvent, "id" | "at" | "from" | "status">[] = [
     kind: "call",
     to: "verifylab",
     intent: "assessment.grade",
-    reason: "The answers go to the examiner. LearnSphere can't grade them, and couldn't sign a grade if it tried.",
+    reason: "The answers go to the examiner. LearnSphere can’t grade them, and couldn’t sign a grade if it tried.",
     durationMs: 6400,
     signedBy: verifylab,
     sent: { answers: ["…"] },
@@ -57,7 +57,7 @@ const rows: Omit<TraceEvent, "id" | "at" | "from" | "status">[] = [
     to: "verifylab",
     intent: "provenance.check",
     reason: "Before anything goes on the Passport: is this result really from VerifyLab, and unchanged?",
-    detail: "✓ The key is on VerifyLab's agent card\n✓ The Ed25519 signature fits the result\n✓ The assessor is the VerifyLab we called\n✓ It is the answer to our own request",
+    detail: "✓ The key is on VerifyLab’s agent card\n✓ The Ed25519 signature fits the result\n✓ The assessor is the VerifyLab we called\n✓ It is the answer to our own request",
   },
   {
     kind: "decision",

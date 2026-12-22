@@ -48,7 +48,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
             <p>The content provider in the LearnSphere network. It makes the lessons and simulations, checks practice answers and keeps the answer key to itself.</p>
           </SiteFooter>
         </div>
-        <AgentAssistant name="OpenLab" intro="OpenLab's learning-material agent explains its lessons on earthquakes, natural selection and sampling from OpenLab's own material. It never reveals practice answers." />
+        <AgentAssistant name="OpenLab" intro="OpenLab’s learning-material agent explains its lessons on earthquakes, natural selection and sampling from OpenLab’s own material. It never reveals practice answers." />
       </body>
     </html>
   );

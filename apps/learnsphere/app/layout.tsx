@@ -9,8 +9,8 @@ import { SiteStatus } from "@/components/SiteStatus";
 import { SELF_URL } from "@/lib/config";
 import "./globals.css";
 
-const title = "LearnSphere: your AI tutor shouldn't grade its own homework";
-const description = "One independent site teaches you, another examines you, and neither can peek at the other's notes. You leave with a signed Learning Passport that anyone can check.";
+const title = "LearnSphere: your AI tutor shouldn’t grade its own homework";
+const description = "One independent site teaches you, another examines you, and neither can peek at the other’s notes. You leave with a signed Learning Passport that anyone can check.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SELF_URL),
@@ -49,7 +49,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               { href: "/.well-known/agent.json", label: "Agent card and public key" },
             ]}
           >
-            <p>A tutor that hires out the two jobs it shouldn&apos;t do alone. This is a demo for the Open Agentic Web Challenge: a Learning Passport is evidence, not an official qualification.</p>
+            <p>A tutor that hires out the two jobs it shouldn’t do alone. This is a demo for the Open Agentic Web Challenge: a Learning Passport is evidence, not an official qualification.</p>
           </SiteFooter>
         </div>
         <AgentNavigation />

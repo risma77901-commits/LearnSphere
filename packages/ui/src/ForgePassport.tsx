@@ -34,7 +34,7 @@ export function ForgePassport({ passport, note, invite }: { passport: SignedPass
       <p className="forge-verdict" role="status">
         {check === "unsupported" ? (
           <>
-            <b>This browser can't check Ed25519 signatures.</b> Any browser updated since mid-2025 can.
+            <b>This browser can’t check Ed25519 signatures.</b> Any browser updated since mid-2025 can.
           </>
         ) : shown === signed ? (
           <>

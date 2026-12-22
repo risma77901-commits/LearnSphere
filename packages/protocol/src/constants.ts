@@ -34,7 +34,7 @@ export const COMPETENCIES = [
     short: "Samples and claims",
     subject: "Statistics",
     picture: "sampling",
-    teaser: "Poll a town of 1,000 people and find out why asking more of the wrong ones doesn't help.",
+    teaser: "Poll a town of 1,000 people and find out why asking more of the wrong ones doesn’t help.",
   },
 ] as const;
 
@@ -52,4 +52,4 @@ export const PRODUCTION_URLS = {
   verifylab: "https://learnsphere-verifylab.vercel.app",
 } as const;
 
-export const REPOSITORY_URL = "https://github.com/risma77901-commits/learnsphere";
+export const REPOSITORY_URL = "https://github.com/risma77901-commits/LearnSphere";

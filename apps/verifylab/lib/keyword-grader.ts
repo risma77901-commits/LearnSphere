@@ -11,7 +11,7 @@ export interface ScenarioScore {
  * Passport shows that no AI model read the answer.
  */
 export function keywordScore(exam: Exam, scenarioId: string, essay: string): ScenarioScore & { gaps: string[] } {
-  const text = essay.toLowerCase();
+  const text = essay.toLowerCase().replace(/[’‘]/g, "'"); // Phones type curly apostrophes.
   const scenario = findScenario(exam, scenarioId);
   // "Not a divergent boundary" is fine, "divergent" on its own is not.
   const claims = text.replace(/\b(not|isn't|no|never|rather than|instead of|didn't|did not|don't|do not|without)\b[^.,;]{0,40}/g, " ");

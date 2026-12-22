@@ -22,7 +22,7 @@ export function RecentSessions() {
           </li>
         ))}
       </ul>
-      <p className="small">This list lives in your browser. We don&apos;t know who you are, and we&apos;re fine with that.</p>
+      <p className="small">This list lives in your browser. We don’t know who you are, and we’re fine with that.</p>
     </div>
   );
 }

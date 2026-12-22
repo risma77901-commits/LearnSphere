@@ -80,7 +80,7 @@ body > :not(.ls) details pre { max-height: 240px; white-space: pre-wrap; word-br
 .ls .how { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px 72px; align-items: start; }
 .ls .how .band-head { margin: 0; }
 @container page (max-width: 900px) { .ls .how { grid-template-columns: minmax(0, 1fr); } }
-.ls .offers { list-style: none; padding: 0; margin: 12px 0 8px; display: grid; gap: 18px; }
+.ls .offers { list-style: none; padding: 0; margin: 12px 0 8px; display: grid; gap: 18px; text-wrap: pretty; }
 .ls .band.blue .code { background: rgb(0 0 0 / .32); }
 
 /* ---- Agent Activity Trace: one lifeline per site ---- */

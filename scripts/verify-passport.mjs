@@ -83,7 +83,7 @@ async function main() {
   const date = new Date(result.issuedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   finish(
     0,
-    `Genuine. Signed by ${values.key ? "the key you gave" : issuer} on ${date}.`,
+    `Genuine. Signed by ${values.key ? "the key you gave" : issuer === VERIFYLAB ? "VerifyLab" : issuer} on ${date}.`,
     `  ${result.competency.title}`,
     `  ${result.score} of ${result.maxScore} points, ${result.status === "mastered" ? "mastered" : "not yet mastered"} (${result.threshold} needed)`,
     ...(result.specimen ? ["  It says it is a specimen from the quick tour, so it proves that the signature works and nothing else."] : []),

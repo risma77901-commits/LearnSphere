@@ -25,14 +25,14 @@ export function HeroPassport() {
       .then(setPassport)
       .catch(() => setFailed(true));
   }, []);
-  if (passport) return <ForgePassport passport={passport} note="Sample issued by VerifyLab" invite={{ bold: "Go on, give yourself full marks.", text: "We won't tell anyone. The signature will." }} />;
+  if (passport) return <ForgePassport passport={passport} note="Sample issued by VerifyLab" invite={{ bold: "Go on, give yourself full marks.", text: "We won’t tell anyone. The signature will." }} />;
   return (
     <div className="forge">
       <PassportCard result={PREVIEW} signature="" check="checking" note="Sample issued by VerifyLab" />
       <p className="forge-verdict" role="status">
         {failed ? (
           <>
-            <b>VerifyLab isn&apos;t answering, so this sample has no signature.</b> We can&apos;t sign one for it. That is the whole idea.
+            <b>VerifyLab isn’t answering, so this sample has no signature.</b> We can’t sign one for it. That is the whole idea.
           </>
         ) : (
           "Fetching the signature from VerifyLab…"

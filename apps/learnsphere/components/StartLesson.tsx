@@ -32,7 +32,7 @@ export function StartLesson({ competencyId, tour = false, className = "btn", chi
       </button>
       {err && (
         <p className="problem" role="alert">
-          That didn&apos;t work: {err}
+          That didn’t work: {err}
         </p>
       )}
     </>

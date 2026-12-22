@@ -38,6 +38,14 @@ test("naming every kind of plate boundary is not an answer", () => {
   for (const s of exam.scenarios) assert.ok(total(keywordScore(exam, s.id, essay).scores) < threshold(exam), s.id);
 });
 
+test("the apostrophe a phone types doesn't change the grade", () => {
+  const exam = examFor("stat.sampling.01");
+  for (const s of exam.scenarios) {
+    const essay = `${s.reference} More people doesn't help. It isn't justified, and we can't say more.`;
+    assert.deepEqual(keywordScore(exam, s.id, essay.replaceAll("'", "’")).scores, keywordScore(exam, s.id, essay.replaceAll("’", "'")).scores);
+  }
+});
+
 test("on the tour, the student from the bus fails and the other one passes", () => {
   const exam = examFor("geo.plate-quake.01");
   assert.deepEqual(Object.keys(TOUR_ESSAYS), exam.specimens!.map((s) => s.id));

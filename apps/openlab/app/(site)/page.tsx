@@ -14,7 +14,7 @@ export default function Home() {
         <div className="wrap">
           <Lab sims={COMPETENCIES.map(({ picture, short, teaser }) => ({ picture, short, teaser }))}>
             <h1>Things to poke until they make sense</h1>
-            <p className="lede">Break the ground, hunt the beetles, poll the town. LearnSphere&apos;s tutor borrows these for its lessons, and your site can too.</p>
+            <p className="lede">Break the ground, hunt the beetles, poll the town. LearnSphere’s tutor borrows these for its lessons, and your site can too.</p>
           </Lab>
         </div>
       </section>
@@ -54,7 +54,7 @@ export default function Home() {
       <section className="band ruled">
         <div className="wrap">
           <div className="band-head">
-            <h2>What leaves the lab, and what doesn&apos;t</h2>
+            <h2>What leaves the lab, and what doesn’t</h2>
           </div>
           <div className="shares">
             <div>
@@ -68,7 +68,7 @@ export default function Home() {
             <div>
               <h3>We keep</h3>
               <ul>
-                <li>The answer key. It isn&apos;t in our web pages, our agent&apos;s tools or our replies to LearnSphere</li>
+                <li>The answer key. It isn’t in our web pages, our agent’s tools or our replies to LearnSphere</li>
                 <li>Our opinion on the exam. VerifyLab marks that without us</li>
               </ul>
             </div>
@@ -102,7 +102,7 @@ export default function Home() {
               </div>
             </dl>
             <p>
-              Assistants in a browser can use OpenLab too, through the <a href="/agent-manifest.json">agent manifest</a> and the visitor&apos;s consent. The visitor&apos;s own page asks first, as you can see on <a href={siteUrls().learnsphere}>LearnSphere</a>.
+              Assistants in a browser can use OpenLab too, through the <a href="/agent-manifest.json">agent manifest</a> and the visitor’s consent. The visitor’s own page asks first, as you can see on <a href={siteUrls().learnsphere}>LearnSphere</a>.
             </p>
           </div>
           <figure className="code">

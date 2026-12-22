@@ -9,6 +9,7 @@
     "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces --if-present",
     "test": "node --import ./scripts/ts.mjs --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"tests/unit/*.test.ts\"",
     "keys": "node scripts/gen-keys.mjs",
+    "tiny-lab": "node --import ./scripts/ts.mjs examples/tiny-lab.mts",
     "check-peer": "node --import ./scripts/ts.mjs scripts/check-peer.mts",
     "verify-passport": "node scripts/verify-passport.mjs"
   },

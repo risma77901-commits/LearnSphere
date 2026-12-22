@@ -96,7 +96,7 @@ async function checkExaminer(card: AgentCard, competency: { id: string; title: s
 
   const exam = await ask(card, "assessment.scenarios", { competency, activitySummary }, (r) => plural(r.scenarios.length, "question"));
   if (!exam) return;
-  report(!!exam.data.rubric, "students can read how it is marked before they write");
+  report(!!exam.data.rubric, "students can read how it is marked");
   const answers = exam.data.scenarios.map((s) => ({ scenarioId: s.id, essay: "I have no idea, but I am very confident about it." }));
   const graded = await ask(card, "assessment.grade", { assessmentId: exam.data.assessmentId, answers }, (r) => `${r.result.score} of ${r.result.maxScore} for a useless answer`);
   if (!graded) return;
@@ -108,7 +108,7 @@ async function checkExaminer(card: AgentCard, competency: { id: string; title: s
   report(!!key && (await verifySignature(signed, signature, key)), "the result has a signature of its own, for the Passport");
   report(result.assessmentId === exam.data.assessmentId && result.assessor.agentId === card.id && result.assessor.url === card.url, "the result names this exam and this examiner");
   const again = await post(card, "assessment.grade", { assessmentId: exam.data.assessmentId, answers });
-  report((again.reply?.payload as { signature?: { value: string } } | null)?.signature?.value === signature.value, "asking twice gives the same result, not a second chance");
+  report((again.reply?.payload as { signature?: { value: string } } | null)?.signature?.value === signature.value, "asking twice gives the same result");
   if (credential) {
     const check = await verifyCredential(credential as unknown as AssessmentCredential).catch((e) => ({ ok: false as const, reason: String(e) }));
     report(check.ok, "the W3C credential checks out too", check.ok ? undefined : check.reason);

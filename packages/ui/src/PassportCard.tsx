@@ -6,8 +6,8 @@ import type { CheckState } from "./useSignatureCheck";
 
 const STAMPS: Record<Exclude<CheckState, "checking">, { title: string; note: string }> = {
   genuine: { title: "Genuine", note: "signature checks out" },
-  forged: { title: "Not genuine", note: "signature doesn't fit" },
-  unsupported: { title: "Can't check", note: "browser too old for this" },
+  forged: { title: "Not genuine", note: "signature doesn’t fit" },
+  unsupported: { title: "Can’t check", note: "browser too old for this" },
 };
 
 const PAPER = [0, 1, 2].map((band) =>

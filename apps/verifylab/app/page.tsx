@@ -34,9 +34,9 @@ export default async function Home() {
       <section className="band ruled">
         <div className="wrap two">
           <div className="band-head">
-            <h2>We&apos;d rather not know</h2>
-            <p className="lede">An examiner who has seen the answer key, or knows whose paper it is, isn&apos;t much of an examiner. So a request may hold the competency and a short summary of what was practised. Anything else and we send it back.</p>
-            <p>That is a rule in the code, not a promise. Try it: this button sends a real request with OpenLab&apos;s answer key tucked inside.</p>
+            <h2>We’d rather not know</h2>
+            <p className="lede">An examiner who has seen the answer key, or knows whose paper it is, isn’t much of an examiner. So a request may hold the competency and a short summary of what was practised. Anything else and we send it back.</p>
+            <p>That is a rule in the code, not a promise. Try it: this button sends a real request with OpenLab’s answer key tucked inside.</p>
           </div>
           <Refusal protocol={PROTOCOL_VERSION} competency={{ id: COMPETENCIES[0].id, title: COMPETENCIES[0].title }} />
         </div>
