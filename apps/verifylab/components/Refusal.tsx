@@ -21,7 +21,7 @@ export function Refusal({ protocol, competency }: { protocol: string; competency
   const payload = {
     competency,
     activitySummary: { activityId: "act_demo", level: "initial", topicsCovered: ["Plate boundaries"], statesExplored: ["convergent"], practiceScore: { correct: 2, total: 3 } },
-    answerKey: { q1: "convergent", q2: "shallow" },
+    answerKey: { q1: "nice", q2: "try" }, // Made up: this site has never seen the real one.
   };
   const send = async () => {
     setBusy(true);
