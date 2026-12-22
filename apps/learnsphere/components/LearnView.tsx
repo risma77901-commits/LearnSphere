@@ -1,10 +1,22 @@
 "use client";
 
+import { findCompetency, type SimulationInteraction } from "@learnsphere/protocol/shared";
+import { Engraving, PassportCard, Waves, useSignatureCheck } from "@learnsphere/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { SimulationInteraction } from "@learnsphere/protocol/shared";
-import type { LearningSession } from "@/lib/types";
+import { dropDraft, readDraft, writeDraft } from "@/lib/drafts";
+import { rememberSession } from "@/lib/recent";
+import type { LearningSession, PassportEntry } from "@/lib/types";
 import { AgentTrace } from "./AgentTrace";
-import { Markdown } from "./Markdown";
+import { ExamStage } from "./ExamStage";
+import { PracticeStage } from "./PracticeStage";
+import { TourGuide } from "./TourGuide";
+import { Working } from "./Working";
+
+const STEPS = [
+  { stage: "practice", label: "Learn and practise" },
+  { stage: "assessment", label: "Transfer assessment" },
+  { stage: "done", label: "Learning Passport" },
+] as const;
 
 export function LearnView({ id }: { id: string }) {
   const [s, setS] = useState<LearningSession>();
@@ -13,17 +25,20 @@ export function LearnView({ id }: { id: string }) {
   const [err, setErr] = useState<string>();
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [essays, setEssays] = useState<Record<string, string>>({});
-  const [interactions, setInteractions] = useState<SimulationInteraction[]>([]);
+  const [saved, setSaved] = useState(false);
+  const [seen, setSeen] = useState<SimulationInteraction[]>([]);
 
   // Load (or reload) the session. A missing or expired session shows a message instead of crashing.
   const load = useCallback(async () => {
     try {
-      const r = await fetch(`/api/session/${id}`, { cache: "no-store" });
-      if (r.status === 404) return setMissing(true);
-      const data = await r.json();
-      if (r.ok && data?.activity) setS(data);
+      const res = await fetch(`/api/session/${id}`, { cache: "no-store" });
+      if (res.status === 404) return setMissing(true);
+      const data = await res.json();
+      if (!res.ok || !data?.activity) throw new Error(`HTTP ${res.status}`);
+      setS(data);
+      setErr(undefined);
     } catch {
-      /* keep what is on screen; the next update retries */
+      setErr("Could not load this lesson. Check your connection and reload the page.");
     }
   }, [id]);
 
@@ -36,8 +51,7 @@ export function LearnView({ id }: { id: string }) {
   useEffect(() => {
     const onBusy = (e: Event) => setBusy((e as CustomEvent<string | null>).detail ?? undefined);
     const onUpdated = (e: Event) => {
-      if ((e as CustomEvent<string>).detail !== id) return;
-      load();
+      if ((e as CustomEvent<string>).detail === id) load();
     };
     window.addEventListener("learnsphere:busy", onBusy);
     window.addEventListener("learnsphere:session-updated", onUpdated);
@@ -47,38 +61,48 @@ export function LearnView({ id }: { id: string }) {
     };
   }, [id, load]);
 
-  // New activity (e.g. remedial) or new assessment → clear old inputs.
+  // A new lesson clears the old answers; a new exam brings back its draft, if there is one.
   const activityId = s?.activity.activityId;
   const assessmentId = s?.assessment?.assessmentId;
   useEffect(() => {
     setAnswers({});
-    setInteractions([]);
+    setSeen([]);
   }, [activityId]);
-  useEffect(() => setEssays({}), [assessmentId]);
-
-  // Scroll the trace to the newest event so the demo moment is always visible.
-  const traceRef = useRef<HTMLElement>(null);
-  const traceLen = s?.trace.length ?? 0;
   useEffect(() => {
-    traceRef.current?.scrollTo({ top: traceRef.current.scrollHeight, behavior: "smooth" });
-  }, [traceLen, busy]);
+    setEssays(assessmentId ? readDraft(assessmentId) : {});
+    setSaved(!!assessmentId);
+  }, [assessmentId]);
 
-  // Receive simulation interactions from the OpenLab iframe (origin checked!).
+  // The next step starts at the top of the page, not where the last button was.
+  const top = useRef<HTMLDivElement>(null);
+  const step = s && `${s.stage} ${activityId}`;
+  const lastStep = useRef<string>(undefined);
   useEffect(() => {
-    if (!s) return;
-    const origin = new URL(s.activity.simulation.embedUrl).origin;
-    const onMsg = (ev: MessageEvent) => {
-      if (ev.origin !== origin || ev.data?.type !== "openlab.sim.interaction") return;
-      setInteractions((xs) => [...xs, ev.data.data]);
-    };
-    window.addEventListener("message", onMsg);
-    return () => window.removeEventListener("message", onMsg);
-  }, [s?.activity.simulation.embedUrl]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (lastStep.current && step !== lastStep.current) {
+      top.current?.focus({ preventScroll: true });
+      top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    lastStep.current = step;
+  }, [step]);
 
-  // Share the simulation interactions with the assistant's submit_practice action.
+  // Keep the newest call in view.
+  const trace = useRef<HTMLDivElement>(null);
+  const events = s?.trace.length ?? 0;
   useEffect(() => {
-    (window as unknown as { __learnsphereInteractions?: SimulationInteraction[] }).__learnsphereInteractions = interactions;
-  }, [interactions]);
+    trace.current?.scrollTo({ top: trace.current.scrollHeight, behavior: "smooth" });
+  }, [events, busy]);
+
+  // The assistant's submit_practice action sends these along too.
+  useEffect(() => {
+    (window as unknown as { __learnsphereInteractions?: SimulationInteraction[] }).__learnsphereInteractions = seen;
+  }, [seen]);
+
+  const lesson = s && findCompetency(s.competency.id);
+  const title = lesson?.short ?? s?.competency.title;
+  const status = s?.passport.status;
+  useEffect(() => {
+    if (title && status) rememberSession({ id, title, status, at: new Date().toISOString() });
+  }, [id, title, status]);
 
   async function post(path: string, body: unknown, pending: string) {
     setBusy(pending);
@@ -89,10 +113,12 @@ export function LearnView({ id }: { id: string }) {
       if (!res.ok) setErr(data.error ?? `HTTP ${res.status}`);
       const next = data.session ?? data;
       if (next?.activity) setS(next);
+      return res.ok;
     } catch (e) {
       setErr(`Could not reach LearnSphere: ${e instanceof Error ? e.message : String(e)}`);
+      return false;
     } finally {
-      // Never leave the buttons stuck on "Working…".
+      // Never leave the buttons stuck on "busy".
       setBusy(undefined);
     }
   }
@@ -100,154 +126,165 @@ export function LearnView({ id }: { id: string }) {
   if (missing)
     return (
       <main>
-        <div className="card">
-          <h2>Session not found</h2>
-          <p className="muted">This learning session does not exist or has expired.</p>
-          <a className="btn" href="/">Start a new lesson →</a>
-        </div>
+        <section className="band blue not-found">
+          <Waves y={0.6} />
+          <div className="wrap">
+            <h1>This lesson has left the building.</h1>
+            <p className="lede">Lessons are kept for 120 days, and we can’t find this one. The good news: a new one takes two clicks.</p>
+            <a className="btn" href="/#lessons">
+              Pick a lesson
+            </a>
+          </div>
+        </section>
       </main>
     );
-  if (!s) return <main><p className="muted">Loading your session…</p></main>;
-  const p = s.passport;
-  const stages = ["practice", "assessment", "done"] as const;
-  const at = stages.indexOf(s.stage);
-  const stepClass = (i: number) => (i < at ? "done" : i === at ? "active" : "");
+  if (!s)
+    return (
+      <main>
+        <section className="band blue lesson-head">
+          <div className="wrap">
+            <p>{err ?? <Working text="Fetching your lesson" />}</p>
+          </div>
+        </section>
+      </main>
+    );
+
+  const { activity, assessment, passport } = s;
+  const at = STEPS.findIndex((x) => x.stage === s.stage);
+  const submitPractice = () =>
+    post(
+      "practice",
+      { answers: Object.entries(answers).map(([questionId, answer]) => ({ questionId, answer })), interactions: seen },
+      "OpenLab is checking your practice, then VerifyLab picks new questions",
+    );
+  const submitEssays = async () => {
+    if (!assessment) return;
+    const handedIn = assessment.scenarios.map((x) => ({ scenarioId: x.id, essay: essays[x.id].trim() }));
+    if (await post("assessment", { answers: handedIn }, "VerifyLab is reading your answers. This can take half a minute")) dropDraft(assessment.assessmentId);
+  };
 
   return (
-    <main className="layout">
-      <section>
-        <div className="page-head">
-          <p className="eyebrow">Your learning session</p>
-          <h1>{s.competency.title}</h1>
-          <ol className="stepper" aria-label="Progress">
-            <li className={stepClass(0)}><span>{at > 0 ? "✓" : "1"}</span>Learn &amp; practice</li>
-            <li className={stepClass(1)}><span>{at > 1 ? "✓" : "2"}</span>Transfer assessment</li>
-            <li className={stepClass(2)}><span>3</span>Learning Passport</li>
+    <main>
+      <section className="band blue lesson-head">
+        <Waves y={0.5} />
+        <div className="wrap">
+          <div className="lesson-title">
+            <p>
+              {lesson ? `${lesson.subject}: ${lesson.short.toLowerCase()}` : "Lesson"}
+              {s.tour ? ", the quick tour" : ""}
+            </p>
+            <h1>{s.competency.title}</h1>
+          </div>
+          {lesson && <Engraving picture={lesson.picture} width={420} height={170} />}
+          <ol className="steps">
+            {STEPS.map((x, i) => (
+              <li key={x.stage} data-done={i < at || s.stage === "done"} aria-current={i === at ? "step" : undefined}>
+                {x.label}
+              </li>
+            ))}
           </ol>
         </div>
-
-        {p.status !== "in_progress" && (
-          <div className={`card status-banner ${p.status === "mastered" ? "yes" : "not"}`}>
-            <span>Passport status</span>
-            <span className={`badge badge-lg ${p.status === "mastered" ? "ok" : "no"}`}>{p.status === "mastered" ? "Mastered" : "Not yet mastered"}</span>
-            <a href={`/passport/${s.id}`} style={{ marginLeft: "auto" }}>View Learning Passport →</a>
-            {p.status === "not_mastered" && s.stage === "practice" && (
-              <p className="muted" style={{ flexBasis: "100%", margin: 0 }}>
-                LearnSphere has automatically requested remedial work from OpenLab. Complete the activity below.
-              </p>
-            )}
-          </div>
-        )}
-
-        {s.stage === "practice" && (
-          <>
-            <div className="card">
-              <span className="badge src-openlab">from OpenLab · {s.activity.level}</span>
-              <h2>{s.activity.title}</h2>
-              <div className="material">
-                <Markdown source={s.activity.material} />
-              </div>
-            </div>
-            <div className="card">
-              <p className="eyebrow">Interactive simulation · OpenLab</p>
-              <p className="muted" style={{ marginTop: 0 }}>{s.activity.simulation.description}</p>
-              <iframe src={s.activity.simulation.embedUrl} className="sim-frame" title="OpenLab simulation" />
-              <div className="counter">Interactions recorded: <b>{interactions.length}</b></div>
-            </div>
-            <div className="card" id="practice">
-              <p className="eyebrow">Checked by OpenLab</p>
-              <h2>Practice</h2>
-              {s.activity.practice.map((q, n) => (
-                <div key={q.id} className="q">
-                  <div className="q-prompt"><span className="q-num">{n + 1}.</span>{q.prompt}</div>
-                  <div className="choices">
-                    {q.choices?.map((c) => (
-                      <label key={c} className="choice">
-                        <input type="radio" name={q.id} checked={answers[q.id] === c} onChange={() => setAnswers({ ...answers, [q.id]: c })} /> {c}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              ))}
-              <div className="actions">
-                <button
-                  className="btn"
-                  disabled={!!busy || s.activity.practice.some((q) => !answers[q.id])}
-                  title={s.activity.practice.some((q) => !answers[q.id]) ? "Answer every question first" : undefined}
-                  onClick={() =>
-                    post(
-                      "practice",
-                      { answers: Object.entries(answers).map(([questionId, answer]) => ({ questionId, answer })), interactions },
-                      "LearnSphere is asking OpenLab to check the practice, then asking VerifyLab for scenarios…",
-                    )
-                  }
-                >
-                  {busy ? "Working…" : "Submit practice →"}
-                </button>
-                <span className="muted" style={{ fontSize: 13 }}>{Object.keys(answers).length}/{s.activity.practice.length} answered</span>
-              </div>
-            </div>
-          </>
-        )}
-
-        {s.stage === "assessment" && s.assessment && (
-          <>
-            {s.practiceResult && (
-              <div className="card">
-                <p className="eyebrow">Practice result · OpenLab</p>
-                <h3 style={{ margin: 0 }}>{s.practiceResult.correct}/{s.practiceResult.total} correct</h3>
-                <ul className="result-list">
-                  {s.practiceResult.feedback.map((f) => (
-                    <li key={f.questionId}>
-                      <span className={`mark ${f.correct ? "y" : "n"}`}>{f.correct ? "✓" : "✗"}</span> {f.note}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            <div className="card">
-              <span className="badge src-verifylab">from VerifyLab · {s.assessment.rubricId}</span>
-              <h2>Transfer assessment</h2>
-              <p className="muted" style={{ marginTop: 0 }}>New situations you have not seen yet. Explain your reasoning in your own words.</p>
-              {s.assessment.scenarios.map((sc, n) => (
-                <div key={sc.id} className="scenario">
-                  <p className="eyebrow">Scenario {n + 1}</p>
-                  <p className="scenario-context">{sc.context}</p>
-                  <p className="scenario-q">{sc.question}</p>
-                  <textarea rows={5} placeholder="Write your answer…" value={essays[sc.id] ?? ""} onChange={(e) => setEssays({ ...essays, [sc.id]: e.target.value })} />
-                </div>
-              ))}
-              <div className="actions">
-                <button
-                  className="btn"
-                  disabled={!!busy || s.assessment.scenarios.some((sc) => !essays[sc.id]?.trim())}
-                  title={s.assessment.scenarios.some((sc) => !essays[sc.id]?.trim()) ? "Write an answer for every scenario first" : undefined}
-                  onClick={() => post(
-                      "assessment",
-                      { answers: s.assessment!.scenarios.map((sc) => ({ scenarioId: sc.id, essay: essays[sc.id].trim() })) },
-                      "VerifyLab is grading the essays against the rubric…",
-                    )}
-                >
-                  {busy ? "Grading…" : "Submit answers →"}
-                </button>
-              </div>
-            </div>
-          </>
-        )}
-
-        {s.stage === "done" && (
-          <div className="card celebrate">
-            <div className="big">🎉</div>
-            <h2>Competency mastered</h2>
-            <p className="muted">VerifyLab signed the result and LearnSphere verified the signature.</p>
-            <a className="btn btn-lg" href={`/passport/${s.id}`}>Open Learning Passport →</a>
-          </div>
-        )}
-        {err && <pre>{err}</pre>}
       </section>
-      <aside className="sticky" ref={traceRef}>
-        <AgentTrace events={s.trace} pending={busy} />
-      </aside>
+
+      <div className="wrap lesson">
+        <div className="lesson-main" ref={top} tabIndex={-1}>
+          {s.tour && (
+            <TourGuide
+              session={s}
+              busy={!!busy}
+              filled={s.stage === "practice" ? activity.practice.every((q) => answers[q.id]) : !!assessment?.scenarios.every((x) => essays[x.id]?.trim())}
+              onAnswers={setAnswers}
+              onEssays={setEssays}
+              onHandIn={s.stage === "practice" ? submitPractice : submitEssays}
+            />
+          )}
+          {err && (
+            <p className="problem" role="alert">
+              {err.replace(/^Error: /, "")}
+            </p>
+          )}
+          {s.stage === "practice" && passport.result && <SecondLesson passport={passport} href={`/passport/${s.id}`} />}
+          {s.stage === "practice" && (
+            <PracticeStage
+              activity={activity}
+              answers={answers}
+              onAnswer={(questionId, answer) => setAnswers((all) => ({ ...all, [questionId]: answer }))}
+              seen={seen}
+              onSeen={(x) => setSeen((all) => [...all.filter((y) => y.state !== x.state), x])}
+              busy={busy}
+              onSubmit={submitPractice}
+            />
+          )}
+          {s.stage === "assessment" && assessment && (
+            <ExamStage
+              activity={activity}
+              practice={s.practiceResult}
+              exam={assessment}
+              essays={essays}
+              saved={saved}
+              onWrite={(scenarioId, essay) => {
+                const next = { ...essays, [scenarioId]: essay };
+                setEssays(next);
+                setSaved(writeDraft(assessment.assessmentId, next));
+              }}
+              busy={busy}
+              onSubmit={submitEssays}
+            />
+          )}
+          {s.stage === "done" && <Done passport={passport} href={`/passport/${s.id}`} />}
+        </div>
+
+        <aside className="lesson-trace" ref={trace} aria-labelledby="trace">
+          <h2 id="trace">Agent Activity Trace</h2>
+          <p className="small muted">Every call between the three sites, as it happens. Open one to read what was sent.</p>
+          <AgentTrace events={s.trace} pending={busy} />
+        </aside>
+      </div>
     </main>
+  );
+}
+
+/** Why there is a second lesson. LearnSphere ordered it before the student saw the result. */
+function SecondLesson({ passport, href }: { passport: PassportEntry; href: string }) {
+  const result = passport.result!;
+  return (
+    <section className="part second" aria-labelledby="second">
+      <h2 id="second">
+        Not yet: {result.score} of {result.maxScore}, and {result.threshold} is enough
+      </h2>
+      <p>{result.reasoning}</p>
+      {result.gaps.length > 0 && (
+        <ul>
+          {result.gaps.map((gap) => (
+            <li key={gap}>{gap}</li>
+          ))}
+        </ul>
+      )}
+      <p>
+        LearnSphere has already ordered a second lesson about this from OpenLab. It is below, and nobody had to press anything. <a href={href}>See the full marking</a>
+      </p>
+    </section>
+  );
+}
+
+function Done({ passport, href }: { passport: PassportEntry; href: string }) {
+  const result = passport.result!;
+  const check = useSignatureCheck(result, passport.signature, passport.provenance?.publicKey);
+  return (
+    <section className="part done" aria-labelledby="done">
+      <h2 id="done">
+        Mastered, with {result.score} of {result.maxScore}
+      </h2>
+      <p>VerifyLab signed it, LearnSphere checked the signature, and your browser just checked it again. Three out of three agree that you know this.</p>
+      <PassportCard result={result} signature={passport.signature?.value ?? ""} check={check} note={result.specimen ? "Specimen issued by VerifyLab" : "Issued by VerifyLab"} />
+      <div className="actions">
+        <a className="btn" href={href}>
+          Open your Learning Passport
+        </a>
+        <a className="btn quiet" href="/#lessons">
+          Pick another lesson
+        </a>
+      </div>
+    </section>
   );
 }

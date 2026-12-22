@@ -1,6 +1,7 @@
 import {
   fetchAgentCard,
   findCompetency,
+  keyFor,
   newId,
   sendAgentMessage,
   verifyPayload,
@@ -14,7 +15,10 @@ import { OPENLAB_URL, VERIFYLAB_URL } from "./config";
 import { addTrace, saveSession } from "./store";
 import type { LearningSession, Provenance } from "./types";
 
-/** Call another agent + record it in the trace (success or failure). */
+/**
+ * Call another agent + record it in the trace (success or failure).
+ * A reply only counts when its signature fits a key on the agent's own card.
+ */
 async function call<I extends Intent>(
   s: LearningSession,
   to: AgentId,
@@ -26,6 +30,8 @@ async function call<I extends Intent>(
   try {
     const card = await fetchAgentCard(base);
     const res = await sendAgentMessage({ endpoint: card.endpoint, from: "learnsphere", to, intent, reason, payload });
+    const key = res.signature && keyFor(card, res.signature);
+    if (!key || !verifyPayload(res.reply.payload, res.signature!, key)) throw new Error(`The reply from ${card.name} is not signed with its published key.`);
     addTrace(s, {
       kind: "call",
       from: "learnsphere",
@@ -36,7 +42,7 @@ async function call<I extends Intent>(
       durationMs: res.durationMs,
       sent: res.message.payload,
       received: res.payload,
-      signedBy: res.signature?.keyId,
+      signedBy: res.signature!.keyId,
     });
     return res;
   } catch (e) {
@@ -45,7 +51,7 @@ async function call<I extends Intent>(
   }
 }
 
-export async function startSession(competencyId: string): Promise<LearningSession> {
+export async function startSession(competencyId: string, tour = false): Promise<LearningSession> {
   const c = findCompetency(competencyId);
   if (!c) throw new Error("Unknown competency");
   const competency = { id: c.id, title: c.title };
@@ -53,6 +59,7 @@ export async function startSession(competencyId: string): Promise<LearningSessio
     id: newId("ses"),
     competency,
     stage: "practice",
+    ...(tour ? { tour } : {}),
     attempts: 0,
     activityHistory: [],
     passport: { competency, status: "in_progress", evidence: [] },
@@ -86,17 +93,20 @@ export async function submitPractice(s: LearningSession, sub: Omit<PracticeSubmi
   s.practiceResult = result;
   s.passport.evidence.push({ label: `Practice result ${result.correct}/${result.total} (${s.activity.level})`, href: `/learn/${s.id}#practice` });
 
-  // Only a summary goes to VerifyLab — no OpenLab answer keys or feedback.
+  // Only a summary goes to VerifyLab — no OpenLab answer keys or feedback. The interactions come
+  // from the browser, so keep only states that OpenLab's simulation really has.
+  const states = s.activity.simulation.states ?? [];
   const activitySummary: ActivitySummary = {
     activityId: s.activity.activityId,
     level: s.activity.level,
     topicsCovered: [s.activity.title],
-    boundariesExplored: [...new Set(sub.interactions?.map((i) => i.boundary) ?? [])],
+    statesExplored: states.map((state) => state.id).filter((id) => sub.interactions?.some((i) => i.state === id)),
     practiceScore: { correct: result.correct, total: result.total },
   };
   const { payload: sc } = await call(s, "verifylab", "assessment.scenarios", "Practice done; ask the independent evaluator for new transfer scenarios.", {
     competency: s.competency,
     activitySummary,
+    ...(s.tour ? { specimen: true as const } : {}),
   });
   s.assessment = sc;
   s.stage = "assessment";
@@ -105,14 +115,14 @@ export async function submitPractice(s: LearningSession, sub: Omit<PracticeSubmi
 /** Check result provenance: key from VerifyLab's agent card, matching keyId, valid signature, expected assessor. */
 async function checkProvenance(signed: SignedAssessmentResult, assessmentId: string): Promise<Provenance> {
   const card = await fetchAgentCard(VERIFYLAB_URL);
-  const key = card.publicKeys.find((k) => k.keyId === signed.signature.keyId);
+  const publicKey = keyFor(card, signed.signature);
   const checks = [
-    { name: "keyId is listed in VerifyLab's agent card", ok: !!key },
-    { name: "Ed25519 signature is valid", ok: !!key && verifyPayload(signed.result, signed.signature, key.publicKey) },
-    { name: "Assessor = the VerifyLab we called", ok: signed.result.assessor.agentId === card.id && signed.result.assessor.url === card.url },
-    { name: "assessmentId matches the request", ok: signed.result.assessmentId === assessmentId },
+    { name: "The key is on VerifyLab's agent card", ok: !!publicKey },
+    { name: "The Ed25519 signature fits the result", ok: !!publicKey && verifyPayload(signed.result, signed.signature, publicKey) },
+    { name: "The assessor is the VerifyLab we called", ok: signed.result.assessor.agentId === card.id && signed.result.assessor.url === card.url },
+    { name: "It is the answer to our own request", ok: signed.result.assessmentId === assessmentId },
   ];
-  return { verified: checks.every((c) => c.ok), keyId: signed.signature.keyId, checkedAt: new Date().toISOString(), checks };
+  return { verified: checks.every((c) => c.ok), keyId: signed.signature.keyId, publicKey, checkedAt: new Date().toISOString(), checks };
 }
 
 export async function submitEssays(s: LearningSession, answers: { scenarioId: string; essay: string }[]) {
@@ -141,6 +151,7 @@ export async function submitEssays(s: LearningSession, answers: { scenarioId: st
     status: signed.result.status,
     result: signed.result,
     signature: signed.signature,
+    credential: signed.credential,
     provenance,
     evidence: [...s.passport.evidence, { label: `Assessment ${assessmentId} (${signed.result.score}/${signed.result.maxScore})`, href: `/passport/${s.id}` }],
   };

@@ -1,27 +1,57 @@
+import { siteUrls } from "@learnsphere/protocol";
+import { SiteFooter, SiteHeader } from "@learnsphere/ui";
+import { fonts } from "@learnsphere/ui/fonts";
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { AgentAssistant } from "@/components/AgentAssistant";
 import { AgentNavigation } from "@/components/AgentNavigation";
-import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
-import { Inter } from "next/font/google";
+import { SiteStatus } from "@/components/SiteStatus";
+import { SELF_URL } from "@/lib/config";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const title = "LearnSphere: your AI tutor shouldn't grade its own homework";
+const description = "One independent site teaches you, another examines you, and neither can peek at the other's notes. You leave with a signed Learning Passport that anyone can check.";
 
-export const metadata = {
-  title: "LearnSphere · AI tutor with agents you can audit",
-  description: "An open agentic website: a tutor agent coordinates an independent content lab and an independent examiner.",
+export const metadata: Metadata = {
+  metadataBase: new URL(SELF_URL),
+  title: { default: title, template: "%s | LearnSphere" },
+  description,
+  openGraph: { title, description, type: "website", siteName: "LearnSphere" },
+  twitter: { card: "summary_large_image", title, description },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={fonts}>
       <head>
         <link rel="stylesheet" href="/assistant.css" />
       </head>
       <body>
-        <SiteHeader />
-        {children}
-        <SiteFooter />
+        <div className="ls" data-site="learnsphere">
+          <SiteHeader agent="learnsphere">
+            <a href="/#lessons">Lessons</a>
+            <a href="/#how" className="wide-only">
+              How it works
+            </a>
+            <a href="/#developers" className="wide-only">
+              For developers
+            </a>
+            <SiteStatus />
+          </SiteHeader>
+          {children}
+          <SiteFooter
+            agent="learnsphere"
+            urls={siteUrls()}
+            files={[
+              { href: "/agent-manifest.json", label: "Agent manifest" },
+              { href: "/learnsphere_tutor.network.json", label: "Agent network" },
+              { href: "/links.json", label: "Links to partner sites" },
+              { href: "/.well-known/agent.json", label: "Agent card and public key" },
+            ]}
+          >
+            <p>A tutor that hires out the two jobs it shouldn&apos;t do alone. This is a demo for the Open Agentic Web Challenge: a Learning Passport is evidence, not an official qualification.</p>
+          </SiteFooter>
+        </div>
         <AgentNavigation />
         <AgentAssistant
           name="LearnSphere"
