@@ -155,10 +155,12 @@ export default async function PassportPage({ params }: { params: Promise<{ id: s
                 <h3>On your own computer</h3>
                 Download the file, then run <code>npm run verify-passport -- passport.json</code> from our repository. It needs VerifyLab’s public key and nothing from LearnSphere.
               </li>
-              <li>
-                <h3>With somebody else’s software</h3>
-                The file also holds a W3C Verifiable Credential, signed with <code>eddsa-jcs-2022</code>.
-              </li>
+              {s.passport.credential && (
+                <li>
+                  <h3>With somebody else’s software</h3>
+                  The file also holds a W3C Verifiable Credential, signed with <code>eddsa-jcs-2022</code>.
+                </li>
+              )}
             </ul>
             <p className="small muted">The two lines at the bottom of the card have check digits, like those on a travel passport. Check digits catch typing errors. The signature catches liars.</p>
           </div>

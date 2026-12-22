@@ -117,7 +117,7 @@ async function checkProvenance(signed: SignedAssessmentResult, assessmentId: str
   const card = await fetchAgentCard(VERIFYLAB_URL);
   const publicKey = keyFor(card, signed.signature);
   const checks = [
-    { name: "The key is on VerifyLab's agent card", ok: !!publicKey },
+    { name: "The key is on VerifyLab’s agent card", ok: !!publicKey },
     { name: "The Ed25519 signature fits the result", ok: !!publicKey && verifyPayload(signed.result, signed.signature, publicKey) },
     { name: "The assessor is the VerifyLab we called", ok: signed.result.assessor.agentId === card.id && signed.result.assessor.url === card.url },
     { name: "It is the answer to our own request", ok: signed.result.assessmentId === assessmentId },

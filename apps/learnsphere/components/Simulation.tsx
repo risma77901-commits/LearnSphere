@@ -43,7 +43,9 @@ export function Simulation({ title, simulation, seen, onSeen }: { title: string;
         </span>
       </div>
       <p>{simulation.description}</p>
-      <iframe ref={frame} src={simulation.embedUrl} className="sim-frame" title="OpenLab simulation" sandbox="allow-scripts allow-same-origin" style={height ? { height } : undefined} />
+      <div className="sim-box">
+        <iframe ref={frame} src={simulation.embedUrl} className="sim-frame" title="OpenLab simulation" sandbox="allow-scripts allow-same-origin" style={height ? { height } : undefined} />
+      </div>
       {states.length > 0 && (
         <div className="tried" role="status">
           <b>

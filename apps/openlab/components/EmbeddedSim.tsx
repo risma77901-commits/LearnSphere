@@ -1,6 +1,6 @@
 "use client";
 
-import type { Picture } from "@learnsphere/protocol/shared";
+import { COMPETENCIES, type Picture } from "@learnsphere/protocol/shared";
 import { useEffect, useRef } from "react";
 import { SIMS } from "./sims";
 
@@ -18,6 +18,7 @@ export function EmbeddedSim({ picture }: { picture: Picture }) {
   const Sim = SIMS[picture];
   return (
     <main ref={root}>
+      <h1 className="sr-only">{COMPETENCIES.find((c) => c.picture === picture)?.short}</h1>
       <Sim />
     </main>
   );

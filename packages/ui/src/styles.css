@@ -39,6 +39,8 @@
 .ls *, .ls *::before, .ls *::after { box-sizing: border-box; }
 .ls :where(div, section, p, dl, dd, dt, li, ul, ol, figure, td, th, label) { min-width: 0; }
 
+.ls .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* ---- Text ---- */
 .ls :where(h1, h2, h3, h4, p, ul, ol, dl, dd, figure, pre, table) { margin: 0; }
 .ls :where(h1, h2) { font-family: var(--serif); font-weight: 600; letter-spacing: -.018em; text-wrap: balance; }
@@ -198,3 +200,6 @@ body.assistant-open .ls .site-header, body.assistant-open .ls .site-footer { mar
   .ls .band { padding-block: 20px; }
   .ls .pass { box-shadow: 0 0 0 1px var(--rule); break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+
+/* The closed assistant waits off screen. This also takes it out of the tab order, so the keyboard can't get lost in there. */
+.assistant[aria-hidden="true"] { visibility: hidden; transition: transform .2s ease, visibility 0s .2s; }

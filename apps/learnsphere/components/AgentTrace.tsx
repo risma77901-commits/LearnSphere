@@ -78,17 +78,17 @@ export function AgentTrace({ events, pending }: { events: TraceEvent[]; pending?
                       </>
                     )}
                   </p>
-                  {e.detail && <pre>{e.detail}</pre>}
+                  {e.detail && <pre tabIndex={0}>{e.detail}</pre>}
                   {e.sent !== undefined && (
                     <>
                       <h4>Sent to {AGENT_NAMES[e.to]}</h4>
-                      <pre>{JSON.stringify(e.sent, null, 2)}</pre>
+                      <pre tabIndex={0}>{JSON.stringify(e.sent, null, 2)}</pre>
                     </>
                   )}
                   {e.received !== undefined && (
                     <>
                       <h4>Received</h4>
-                      <pre>{JSON.stringify(e.received, null, 2)}</pre>
+                      <pre tabIndex={0}>{JSON.stringify(e.received, null, 2)}</pre>
                     </>
                   )}
                 </div>

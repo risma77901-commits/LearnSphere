@@ -172,23 +172,25 @@ export function Sampling() {
       <div className="sim-split">
         <figure>
           <Town asked={askedSet} all={revealed && !asked.length} />
-          <figcaption role="status">
-            {asked.length ? (
-              <>
-                <b>
-                  {yes} of {asked.length} said yes: {whole((yes / asked.length) * 100)}.
-                </b>{" "}
-                <Key />
-              </>
-            ) : revealed ? (
-              <>
-                <b>All 1,000 have answered: {TRUTH}% said yes.</b> <Key />
-              </>
-            ) : (
-              <>
-                <b>1,000 people live here.</b> The 300 in the yellow part are at the night market.
-              </>
-            )}
+          <figcaption>
+            <span role="status">
+              {asked.length ? (
+                <>
+                  <b>
+                    {yes} of {asked.length} said yes: {whole((yes / asked.length) * 100)}.
+                  </b>{" "}
+                  <Key />
+                </>
+              ) : revealed ? (
+                <>
+                  <b>All 1,000 have answered: {TRUTH}% said yes.</b> <Key />
+                </>
+              ) : (
+                <>
+                  <b>1,000 people live here.</b> The 300 in the yellow part are at the night market.
+                </>
+              )}
+            </span>
           </figcaption>
         </figure>
         <figure>

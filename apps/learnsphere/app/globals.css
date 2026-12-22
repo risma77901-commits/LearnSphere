@@ -15,7 +15,6 @@ body > :not(.ls) details summary { cursor: pointer; color: var(--accent); }
 body > :not(.ls) details pre { max-height: 240px; white-space: pre-wrap; word-break: break-word; }
 
 /* ---- Small things ---- */
-.ls .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ls .site-status { display: inline-flex; align-items: center; gap: 8px; padding-block: 10px; white-space: nowrap; }
 .ls .site-status::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #58d68d; }
 .ls .site-status[data-ok="false"]::before { background: #ffb74d; }
@@ -78,8 +77,11 @@ body > :not(.ls) details pre { max-height: 240px; white-space: pre-wrap; word-br
 .ls .recent li span, .ls .recent .small { color: var(--on-2); }
 
 .ls .how { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px 72px; align-items: start; }
-.ls .how .band-head { margin: 0; }
-@container page (max-width: 900px) { .ls .how { grid-template-columns: minmax(0, 1fr); } }
+.ls .how .band-head { position: sticky; top: 48px; margin: 0; }
+@container page (max-width: 900px) {
+  .ls .how { grid-template-columns: minmax(0, 1fr); }
+  .ls .how .band-head { position: static; }
+}
 .ls .offers { list-style: none; padding: 0; margin: 12px 0 8px; display: grid; gap: 18px; text-wrap: pretty; }
 .ls .band.blue .code { background: rgb(0 0 0 / .32); }
 
@@ -160,7 +162,9 @@ body > :not(.ls) details pre { max-height: 240px; white-space: pre-wrap; word-br
 .ls .part-head h2 { font-size: clamp(25px, 2.6cqi, 32px); }
 .ls .part-head .by { align-items: center; }
 .ls .part > p { max-width: 38em; }
-.ls .sim-frame { display: block; width: 100%; height: 640px; margin-top: 20px; border: 1.5px solid color-mix(in srgb, var(--green) 40%, #fff); border-radius: 14px; background: #fff; }
+/* The rounded edge is on a box around the frame: browsers can draw black corners when they round a frame itself. */
+.ls .sim-box { margin-top: 20px; padding: 5px; border: 1.5px solid color-mix(in srgb, var(--green) 40%, #fff); border-radius: 14px; background: #fff; }
+.ls .sim-frame { display: block; width: 100%; height: 640px; border: 0; }
 .ls .tried { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 14px; }
 .ls .tried ul { display: flex; flex-wrap: wrap; gap: 4px 20px; list-style: none; padding: 0; }
 .ls .tried li { color: var(--muted); }

@@ -109,19 +109,23 @@ function Generations({ history }: { history: number[][] }) {
   const width = 420;
   const height = 330;
   const shown = history.slice(-16);
-  const gap = Math.min(16, 205 / Math.max(1, shown.length - 1));
+  const gap = Math.min(16, 150 / Math.max(1, shown.length - 1));
+  /** How many beetles have about this shade, at every 3 units along the graph. */
+  const curves = shown.map((shades) => Array.from({ length: width / 3 + 1 }, (_, i) => shades.reduce((sum, s) => sum + Math.exp(-((((i * 3) / width - 0.06 - s * 0.88) / 0.045) ** 2) / 2), 0)));
+  // Beetles all alike make a tall peak: draw it lower, so that the lines at the back still fit.
+  const scale = Math.min(5.4, (height - 70 - (shown.length - 1) * gap) / Math.max(...curves.flat()));
   return (
     <svg className="sim-scene" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Shades in ${history.length} generations, from pale on the left to dark on the right`}>
-      {shown.map((shades, g) => {
+      {curves.map((curve, g) => {
         const base = height - 62 - (shown.length - 1 - g) * gap;
-        let d = "";
-        for (let x = 0; x <= width; x += 6) {
-          const at = x / width;
-          const density = shades.reduce((sum, s) => sum + Math.exp(-(((at - 0.06 - s * 0.88) / 0.045) ** 2) / 2), 0);
-          d += `${d ? "L" : "M"}${x} ${(base - density * 5.4).toFixed(1)}`;
-        }
+        const line = curve.map((n, i) => `${i ? "L" : "M"}${i * 3} ${(base - n * scale).toFixed(1)}`).join("");
         const now = g === shown.length - 1;
-        return <path key={history.length - shown.length + g} d={`${d}V${base + 30}H0Z`} fill="#fff" stroke="var(--brand)" strokeWidth={now ? 2.6 : 1.2} strokeOpacity={now ? 1 : 0.55} />;
+        return (
+          <g key={history.length - shown.length + g}>
+            <path d={`${line}V${base + 30}H0Z`} fill="#fff" />
+            <path d={line} fill="none" stroke="var(--brand)" strokeWidth={now ? 2.6 : 1.2} strokeOpacity={now ? 1 : 0.55} />
+          </g>
+        );
       })}
       <rect x={0} y={height - 60} width={width} height={60} fill="#fff" />
       {Array.from({ length: 21 }, (_, i) => (
@@ -269,16 +273,18 @@ export function Selection() {
               ))}
             </g>
           </svg>
-          <figcaption id={`${id}-field`} role="status">
-            {phase === "survivors" ? (
-              <>
-                <b>These 20 got away.</b> They have the next generation.
-              </>
-            ) : (
-              <>
-                <b>You are the bird.</b> Catch 20 beetles before they notice: {eaten.size} so far.
-              </>
-            )}
+          <figcaption id={`${id}-field`}>
+            <span role="status">
+              {phase === "survivors" ? (
+                <>
+                  <b>These 20 got away.</b> They have the next generation.
+                </>
+              ) : (
+                <>
+                  <b>You are the bird.</b> Catch 20 beetles before they notice: {eaten.size} so far.
+                </>
+              )}
+            </span>
           </figcaption>
         </figure>
         <figure>

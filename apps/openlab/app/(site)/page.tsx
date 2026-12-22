@@ -28,7 +28,7 @@ export default function Home() {
           </div>
           <figure className="code">
             <figcaption>HTML, with the optional listener</figcaption>
-            <pre>
+            <pre tabIndex={0}>
               <code>{`<iframe id="lab" title="${example.short}"
   src="${SELF_URL}/sim/${example.picture}"
   style="width: 100%; height: 900px; border: 0"></iframe>
@@ -107,7 +107,7 @@ export default function Home() {
           </div>
           <figure className="code">
             <figcaption>A second lesson, after a missed exam</figcaption>
-            <pre>
+            <pre tabIndex={0}>
               <code>{`{
   "protocol": "${PROTOCOL_VERSION}",
   "messageId": "msg_7c1e42aa",

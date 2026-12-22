@@ -47,7 +47,7 @@ export function Refusal({ protocol, competency }: { protocol: string; competency
   return (
     <figure className="code refusal">
       <figcaption>What LearnSphere may send, plus one thing it may not</figcaption>
-      <pre>
+      <pre tabIndex={0}>
         <code>
           {pretty(payload)
             .split("\n")

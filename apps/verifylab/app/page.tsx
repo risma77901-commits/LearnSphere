@@ -70,7 +70,7 @@ export default async function Home() {
           </div>
           <figure className="code">
             <figcaption>In a browser or in Node 20+, with a passport file</figcaption>
-            <pre>
+            <pre tabIndex={0}>
               <code>{`const { result, signature } = passport;
 
 const card = await fetch(

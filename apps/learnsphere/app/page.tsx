@@ -169,7 +169,7 @@ export default function Home() {
           </div>
           <figure className="code">
             <figcaption>Does your site keep the contract? Ask before you connect it</figcaption>
-            <pre>
+            <pre tabIndex={0}>
               <code>{`$ npm run check-peer -- https://examiner.example
 
   ok   agent card: valid, 1 public key
