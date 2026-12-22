@@ -29,7 +29,7 @@ async function call<I extends Intent>(
   const base = to === "openlab" ? OPENLAB_URL : VERIFYLAB_URL;
   try {
     const card = await fetchAgentCard(base);
-    const res = await sendAgentMessage({ endpoint: card.endpoint, from: "learnsphere", to, intent, reason, payload });
+    const res = await sendAgentMessage({ endpoint: card.endpoint, from: "learnsphere", to: card.id, intent, reason, payload });
     const key = res.signature && keyFor(card, res.signature);
     if (!key || !verifyPayload(res.reply.payload, res.signature!, key)) throw new Error(`The reply from ${card.name} is not signed with its published key.`);
     addTrace(s, {

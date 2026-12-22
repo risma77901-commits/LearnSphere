@@ -1,6 +1,6 @@
 "use client";
 
-import { AssessmentResult, Signature, verifyCredential, type AssessmentCredential, type DidDocument } from "@learnsphere/protocol/shared";
+import { AssessmentResult, Signature, readPassportLink, verifyCredential, type AssessmentCredential, type DidDocument } from "@learnsphere/protocol/shared";
 import { PassportCard, useSignatureCheck, type CheckState } from "@learnsphere/ui";
 import { useEffect, useId, useMemo, useState, type DragEvent } from "react";
 
@@ -43,6 +43,15 @@ export function CheckingDesk({ sample, publicKeys, did }: { sample: { result: As
   const id = useId();
   const original = useMemo(() => JSON.stringify(sample, null, 2), [sample]);
   const [text, setText] = useState(original);
+  // "Check it at VerifyLab" on a Learning Passport brings that passport along in the address.
+  const [brought, setBrought] = useState(false);
+  useEffect(() => {
+    const passport = readPassportLink(location.hash);
+    if (!passport) return;
+    history.replaceState(null, "", "#check");
+    setText(passport);
+    setBrought(true);
+  }, []);
   const parsed = useMemo(() => read(text), [text]);
   // While the JSON is half-typed, keep showing the last passport that could be read.
   const [last, setLast] = useState<Passport>(() => parsed as Passport);
@@ -96,7 +105,7 @@ export function CheckingDesk({ sample, publicKeys, did }: { sample: { result: As
       <div className="desk-words">
         <h1>We only grade.</h1>
         <p className="lede">VerifyLab never teaches, so it has nothing to protect. It asks questions you haven&apos;t practised, marks them in the open and signs the result. After that, nobody can improve it. Not even us.</p>
-        <label htmlFor={id}>This is a passport file. Change anything in it:</label>
+        <label htmlFor={id}>{brought ? "This is the passport you brought." : "This is a passport file."} Change anything in it:</label>
         <textarea id={id} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} rows={12} aria-describedby={`${id}-verdict`} />
         <div className="actions">
           <label className="btn quiet small">
@@ -116,7 +125,7 @@ export function CheckingDesk({ sample, publicKeys, did }: { sample: { result: As
           ) : check === "genuine" ? (
             <>
               <p>
-                <b>Genuine.</b> Every character is as VerifyLab signed it. Your browser worked that out by itself.
+                <b>Genuine.</b> Every value is exactly as VerifyLab signed it. Your browser worked that out by itself.
               </p>
               <p>{found === undefined ? "Looking it up in our register…" : found ? "It is in our register too." : "It is not in our register any more. We keep results for 120 days; the signature lasts longer than that."}</p>
             </>

@@ -104,7 +104,7 @@ class SiteActions {
     return {
       name: "get_learning_state",
       description:
-        "Read what the student sees now: the competencies LearnSphere offers and, on a learning page, the session (stage practice/assessment/done, OpenLab's material and practice questions, the practice result, VerifyLab's transfer scenarios, the Learning Passport status, score, gaps, assessmentId and Ed25519 signature, and recent agent activity). Changes nothing. Call it before answering about the student's progress, and again after any change: the student can also use the page.",
+        "Read what the student sees now: the competencies LearnSphere offers and, on a learning page, the session (stage practice/assessment/done, OpenLab's material, simulation and practice questions, the practice result, VerifyLab's transfer scenarios and rubric, the Learning Passport status, score, gaps, assessmentId and Ed25519 signature, and recent agent activity). Changes nothing. Call it before answering about the student's progress, and again after any change: the student can also use the page.",
       effect: "read",
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
       execute: readState,
@@ -120,7 +120,11 @@ class SiteActions {
       inputSchema: {
         type: "object",
         properties: {
-          competencyId: { type: "string", enum: ["geo.plate-quake.01"], description: "The competency id from get_learning_state." },
+          competencyId: {
+            type: "string",
+            enum: ["geo.plate-quake.01", "bio.selection.01", "stat.sampling.01"],
+            description: "geo.plate-quake.01 = plates and earthquakes, bio.selection.01 = natural selection, stat.sampling.01 = samples and claims.",
+          },
         },
         required: ["competencyId"],
         additionalProperties: false,

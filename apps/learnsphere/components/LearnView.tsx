@@ -1,6 +1,6 @@
 "use client";
 
-import { findCompetency, type SimulationInteraction } from "@learnsphere/protocol/shared";
+import { findCompetency, type PracticeSubmit, type SimulationInteraction } from "@learnsphere/protocol/shared";
 import { Engraving, PassportCard, Waves, useSignatureCheck } from "@learnsphere/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { dropDraft, readDraft, writeDraft } from "@/lib/drafts";
@@ -219,6 +219,7 @@ export function LearnView({ id }: { id: string }) {
             <ExamStage
               activity={activity}
               practice={s.practiceResult}
+              given={givenAnswers(s)}
               exam={assessment}
               essays={essays}
               saved={saved}
@@ -244,13 +245,19 @@ export function LearnView({ id }: { id: string }) {
   );
 }
 
+/** What the student answered in the practice, from the message that went to OpenLab. */
+function givenAnswers(s: LearningSession): Record<string, string> {
+  const sent = [...s.trace].reverse().find((e) => e.intent === "practice.submit")?.sent as PracticeSubmit | undefined;
+  return Object.fromEntries((sent?.answers ?? []).map((a) => [a.questionId, a.answer]));
+}
+
 /** Why there is a second lesson. LearnSphere ordered it before the student saw the result. */
 function SecondLesson({ passport, href }: { passport: PassportEntry; href: string }) {
   const result = passport.result!;
   return (
     <section className="part second" aria-labelledby="second">
       <h2 id="second">
-        Not yet: {result.score} of {result.maxScore}, and {result.threshold} is enough
+        Not yet: {result.score} of {result.maxScore}, and you need {result.threshold}
       </h2>
       <p>{result.reasoning}</p>
       {result.gaps.length > 0 && (
@@ -275,7 +282,7 @@ function Done({ passport, href }: { passport: PassportEntry; href: string }) {
       <h2 id="done">
         Mastered, with {result.score} of {result.maxScore}
       </h2>
-      <p>VerifyLab signed it, LearnSphere checked the signature, and your browser just checked it again. Three out of three agree that you know this.</p>
+      <p>VerifyLab signed the result, LearnSphere checked the signature, and your browser has just checked it once more. We like to be sure.</p>
       <PassportCard result={result} signature={passport.signature?.value ?? ""} check={check} note={result.specimen ? "Specimen issued by VerifyLab" : "Issued by VerifyLab"} />
       <div className="actions">
         <a className="btn" href={href}>

@@ -5,13 +5,14 @@
       "name": "learnsphere_tutor",
       "front_man": "learnsphere_tutor",
       "hocon": "./learnsphere_tutor.network.json",
-      "description": "LearnSphere's tutor: starts a lesson, explains OpenLab's material, submits practice and essays with your confirmation, and has VerifyLab confirm your Learning Passport.",
+      "description": "LearnSphere's tutor: starts a lesson in earth science, biology or statistics, explains OpenLab's material, hands in practice and essays once you confirm, and has VerifyLab confirm your Learning Passport.",
       "tags": ["agentified-website", "education", "multi-site", "verifiable-credentials"],
       "sample_queries": [
-        "Start the plate tectonics lesson for me.",
+        "Which lessons can I take?",
+        "Start the lesson about natural selection.",
         "Why are earthquakes deeper in subduction zones? Ask OpenLab.",
         "My practice answers: q1 convergent, q2 shallow, q3 transform. Submit them.",
-        "Here is my essay for s-japan: ... Please submit it.",
+        "How will VerifyLab mark this exam?",
         "Am I mastered yet, and what are my gaps?",
         "Ask VerifyLab whether my Passport result is genuine.",
         "Write my essay for me."

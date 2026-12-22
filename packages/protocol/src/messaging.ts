@@ -5,7 +5,7 @@ import {
   AgentMessage,
   AgentReply,
   IntentSchemas,
-  type AgentId,
+  type PeerId,
   type Intent,
   type Signature,
 } from "./schemas";
@@ -15,7 +15,8 @@ type Req<I extends Intent> = z.input<(typeof IntentSchemas)[I]["request"]>;
 type Res<I extends Intent> = z.infer<(typeof IntentSchemas)[I]["response"]>;
 
 export function newId(prefix: string) {
-  return `${prefix}_${randomUUID().slice(0, 8)}`;
+  // 64 random bits: the link to a session is the only thing that protects it.
+  return `${prefix}_${randomUUID().replaceAll("-", "").slice(0, 16)}`;
 }
 
 /** Fetch & validate the agent card at a base URL. */
@@ -36,8 +37,8 @@ export interface SendResult<I extends Intent> {
 /** Send an AgentMessage to another agent and validate the reply for the intent. */
 export async function sendAgentMessage<I extends Intent>(opts: {
   endpoint: string;
-  from: AgentId;
-  to: AgentId;
+  from: PeerId;
+  to: PeerId;
   intent: I;
   reason: string;
   payload: Req<I>;
@@ -81,7 +82,7 @@ export async function sendAgentMessage<I extends Intent>(opts: {
 
 /** Receiver-side helper: build a reply. */
 export function buildReply(
-  from: AgentId,
+  from: PeerId,
   inReplyTo: string,
   payload: unknown,
   signature?: Signature,
@@ -98,7 +99,7 @@ export function buildReply(
   };
 }
 
-export function buildError(from: AgentId, inReplyTo: string, code: string, message: string): AgentReply {
+export function buildError(from: PeerId, inReplyTo: string, code: string, message: string): AgentReply {
   return {
     protocol: PROTOCOL_VERSION,
     messageId: newId("msg"),

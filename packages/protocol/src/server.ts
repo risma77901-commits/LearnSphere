@@ -1,4 +1,4 @@
-import { AgentMessage, IntentSchemas, type AgentId, type Intent } from "./schemas";
+import { AgentMessage, IntentSchemas, type Intent, type PeerId } from "./schemas";
 import { buildError, buildReply } from "./messaging";
 import { signPayload, type AgentKeys } from "./signing";
 import type { z } from "zod";
@@ -16,7 +16,7 @@ type Handlers = {
  */
 export async function handleAgentRequest(
   req: Request,
-  self: AgentId,
+  self: PeerId,
   keys: AgentKeys,
   handlers: Handlers,
 ): Promise<Response> {

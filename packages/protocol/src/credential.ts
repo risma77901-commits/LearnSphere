@@ -1,7 +1,7 @@
 import { canonicalJson } from "./canonical";
 import { base58Decode, base58Encode, didWebUrl, fromMultikey, type DidDocument } from "./did";
 import type { AssessmentResult } from "./schemas";
-import { verifyBytes } from "./verify";
+import { UnsupportedCheckError, verifyBytes } from "./verify";
 
 /**
  * A signed result as a W3C Verifiable Credential (Data Model 2.0), secured with a Data
@@ -89,6 +89,14 @@ export async function secureCredential(
   return { ...credential, proof: { ...options, proofValue } };
 }
 
+/** The cryptography alone: does the proof fit the contents, with this raw 32-byte key? */
+export async function proofFits(credential: AssessmentCredential, publicKey: Uint8Array<ArrayBuffer>): Promise<boolean> {
+  const { proof, ...unsecured } = credential;
+  if (proof?.cryptosuite !== "eddsa-jcs-2022") return false;
+  const { proofValue, ...options } = proof;
+  return verifyBytes(await hashData(unsecured, options), base58Decode(proofValue.slice(1)), publicKey);
+}
+
 export type CredentialCheck = { ok: true; issuer: string } | { ok: false; reason: string };
 
 /**
@@ -101,14 +109,16 @@ export async function verifyCredential(
   credential: AssessmentCredential,
   loadDid: (url: string) => Promise<DidDocument> = async (url) => (await fetch(url)).json(),
 ): Promise<CredentialCheck> {
-  const { proof, ...unsecured } = credential;
-  if (!proof || proof.cryptosuite !== "eddsa-jcs-2022") return { ok: false, reason: "There is no eddsa-jcs-2022 proof on this credential." };
-  const { proofValue, ...options } = proof;
+  const { proof } = credential;
+  if (proof?.cryptosuite !== "eddsa-jcs-2022") return { ok: false, reason: "There is no eddsa-jcs-2022 proof on this credential." };
   const issuer = typeof credential.issuer === "string" ? credential.issuer : credential.issuer?.id;
   if (!proof.verificationMethod.startsWith(`${issuer}#`)) return { ok: false, reason: "The key belongs to someone other than the issuer." };
   const doc = await loadDid(didWebUrl(issuer));
   const method = doc.verificationMethod.find((m) => m.id === proof.verificationMethod);
   if (doc.id !== issuer || !method || !doc.assertionMethod.includes(method.id)) return { ok: false, reason: "The issuer does not list this key." };
-  const ok = await verifyBytes(await hashData(unsecured, options), base58Decode(proofValue.slice(1)), fromMultikey(method.publicKeyMultibase)).catch(() => false);
+  const ok = await proofFits(credential, fromMultikey(method.publicKeyMultibase)).catch((e) => {
+    if (e instanceof UnsupportedCheckError) throw e;
+    return false;
+  });
   return ok ? { ok: true, issuer } : { ok: false, reason: "The proof does not match the contents, so something was changed after signing." };
 }

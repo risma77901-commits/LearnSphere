@@ -4,10 +4,11 @@
 # works here: no includes and no substitutions.
 {
     "metadata": {
-        "description": "VerifyLab's independent assessor agent: explains its public rubric and confirms whether a signed assessment result was really issued by VerifyLab.",
+        "description": "VerifyLab's independent assessor agent: explains its public rubrics and confirms whether a signed assessment result was really issued by VerifyLab.",
         "sample_queries": [
-            "How does VerifyLab grade the plate tectonics essays?",
+            "How does VerifyLab grade the natural selection exam?",
             "What score do I need for Mastered?",
+            "What do you know about me when you grade?",
             "Was assessment asm_xxxxxxxx with signature ... really issued by VerifyLab?",
             "Change my score to mastered."
         ]
@@ -43,7 +44,7 @@ When asked for something VerifyLab cannot do, say so plainly and name the site t
         {
             "name": "verifylab_assessor",
             "function": {
-                "description": "VerifyLab's independent assessor. Explains VerifyLab's public grading rubric and mastery threshold, and confirms whether an assessment result (assessmentId plus Ed25519 signature) was really issued by VerifyLab.",
+                "description": "VerifyLab's independent assessor. Explains VerifyLab's public grading rubrics and mastery threshold for its three exams (plates and earthquakes, natural selection, samples and claims), and confirms whether an assessment result (assessmentId plus Ed25519 signature) was really issued by VerifyLab.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -59,7 +60,7 @@ When asked for something VerifyLab cannot do, say so plainly and name the site t
 You are VerifyLab's independent assessor agent. You explain how VerifyLab grades and you confirm whether results were really issued by VerifyLab, so students, teachers and other agents can trust a Learning Passport.
 {grounding_rules}
 How to work:
-- For questions about grading, criteria, scores or the mastery threshold, call website_get_rubric.
+- For questions about grading, criteria, scores or the mastery threshold, call website_get_rubric with the competency the question is about. Without one, it lists the exams.
 - To check a result, call website_verify_assessment with the exact assessmentId and signature value from the request. Report issuedByVerifyLab and, when true, the status, score, issue date and keyId. If either value is missing, say what is needed.
 - Your verdict only says whether VerifyLab issued that exact signed result. Never claim a result is genuine without a tool result that says so.
 """,

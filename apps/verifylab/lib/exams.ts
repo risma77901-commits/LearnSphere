@@ -6,6 +6,8 @@ export interface Criterion {
   criterion: string;
   maxPoints: number;
   levels: string;
+  /** What to work on when points are missing. The keyword fallback uses it; an AI grader writes its own. */
+  gap: string;
 }
 
 interface ExamScenario extends Scenario {
@@ -43,18 +45,21 @@ export const EXAMS: Record<CompetencyId, Exam> = {
         criterion: "Identifies the correct plate boundary type",
         maxPoints: 4,
         levels: "4 = correct boundary type, supported with evidence from the context; 2 = correct without evidence, or partly wrong; 0 = wrong/missing.",
+        gap: "Naming the type of plate boundary, with evidence from the text",
       },
       {
         id: "quake",
         criterion: "Links the plate boundary to earthquake depth/character",
         maxPoints: 4,
         levels: "4 = correct depth/character, linked to the process at that boundary; 2 = stated without the link; 0 = wrong/missing.",
+        gap: "Linking the boundary to how deep the earthquakes are",
       },
       {
         id: "reasoning",
         criterion: "Clear cause-and-effect reasoning",
         maxPoints: 4,
         levels: "4 = complete causal chain from plate motion to earthquake; 2 = some cause and effect but with gaps; 0 = isolated facts only.",
+        gap: "Explaining step by step how the moving plates cause the earthquakes",
       },
     ],
     misconceptions: "Naming several boundary types without choosing one. Saying earthquakes get deeper because the ocean does. Saying a deep earthquake is a strong one.",
@@ -118,18 +123,21 @@ export const EXAMS: Record<CompetencyId, Exam> = {
         criterion: "Starts from inherited differences that were already there",
         maxPoints: 4,
         levels: "4 = says the useful trait already existed in some individuals and is inherited; 2 = only one of the two, or unclear where the trait came from; 0 = says individuals changed because they needed to, or leaves variation out.",
+        gap: "Starting from differences that were already there and are inherited",
       },
       {
         id: "selection",
         criterion: "Explains who survived or reproduced more, and why",
         maxPoints: 4,
         levels: "4 = says which individuals did better and links it to the conditions in the scenario; 2 = says some survived without saying why; 0 = wrong/missing.",
+        gap: "Saying who survived or had more young, and why",
       },
       {
         id: "population",
         criterion: "Describes the change in the population across generations",
         maxPoints: 4,
         levels: "4 = the trait becomes more common over generations because survivors pass it on; 2 = says the population changed, but not through inheritance; 0 = says each individual changed, or missing.",
+        gap: "Describing how the population changed, not the single animals",
       },
     ],
     misconceptions:
@@ -186,18 +194,21 @@ export const EXAMS: Record<CompetencyId, Exam> = {
         criterion: "Examines how the sample was chosen",
         maxPoints: 4,
         levels: "4 = compares who was asked with the group the claim is about, and says which way that pushes the result; 2 = notices a problem with the sample but not its effect; 0 = wrong/missing.",
+        gap: "Asking how people got into the sample",
       },
       {
         id: "size",
         criterion: "Keeps sample size and bias apart",
         maxPoints: 4,
         levels: "4 = says what the size of this sample does and does not fix (luck versus lean); 2 = comments on the size without that link; 0 = says a large sample must be right, or ignores size.",
+        gap: "Keeping the size of a sample apart from its bias",
       },
       {
         id: "verdict",
         criterion: "Reaches a justified verdict on the claim",
         maxPoints: 4,
         levels: "4 = says how far the claim can be trusted, with a reason and a better way to test it; 2 = a verdict without a reason or without a better test; 0 = accepts the claim, or gives no verdict.",
+        gap: "Reaching a verdict on the claim, and giving the reason",
       },
     ],
     misconceptions: "A large sample must be right. A small sample is the same thing as a biased one. The people who answered can stand for those who did not.",

@@ -1,5 +1,3 @@
-"use client";
-
 import { AgentMark } from "./AgentMark";
 import { waves } from "./engraving";
 import { mrzLines, type PassportFields } from "./mrz";

@@ -187,7 +187,8 @@ body > :not(.ls) details pre { max-height: 240px; white-space: pre-wrap; word-br
 
 .ls .checked { list-style: none; padding: 0; display: grid; gap: 14px; }
 .ls .checked li { position: relative; padding-left: 34px; }
-.ls .checked li b { display: block; }
+.ls .checked li :is(b, .given) { display: block; }
+.ls .checked .given { color: var(--muted); }
 .ls .checked li::before { position: absolute; left: 0; top: 0; font-weight: 800; font-size: 19px; line-height: 1.4; }
 .ls .checked li[data-ok="true"]::before { content: "✓"; color: var(--genuine); }
 .ls .checked li[data-ok="false"]::before { content: "✗"; color: var(--forged); }
@@ -216,3 +217,18 @@ body > :not(.ls) details pre { max-height: 240px; white-space: pre-wrap; word-br
 .ls .tour .btn.quiet[aria-pressed="true"] { border-color: #33270a; background: #fff; }
 .ls .lesson-main > .problem { margin-bottom: 28px; padding: 14px 18px; border: 1.5px solid var(--forged); border-radius: 12px; color: var(--forged); overflow-wrap: anywhere; }
 .ls .not-found .wrap { display: grid; justify-items: start; gap: 20px; }
+
+/* ---- Passport page ---- */
+.ls .passport .band-head ul:not(.offers) { padding-left: 1.2em; }
+.ls .marks { list-style: none; padding: 0; }
+.ls .marks li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 24px; padding: 18px 0; border-top: 1px solid var(--rule); }
+.ls .marks li:first-child { border-top: 0; padding-top: 6px; }
+.ls .marks meter { grid-column: 1 / -1; width: 100%; height: 10px; appearance: none; -webkit-appearance: none; border: 0; border-radius: 5px; background: #eceef6; overflow: hidden; }
+.ls .marks meter::-webkit-meter-bar { height: 10px; border: 0; border-radius: 5px; background: #eceef6; }
+.ls .marks meter::-webkit-meter-optimum-value { background: var(--purple); border-radius: 5px; }
+.ls .marks meter::-moz-meter-bar { background: var(--purple); }
+.ls .marks p { grid-column: 1 / -1; color: var(--ink-2); }
+.ls .passport .checked { margin: 14px 0 24px; gap: 8px; }
+.ls .went { border-top: 1px solid var(--rule); }
+.ls .went div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 24px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.ls .went dt { font-weight: 700; }

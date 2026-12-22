@@ -26,7 +26,7 @@ export function keywordScore(exam: Exam, scenarioId: string, essay: string): Sce
   return {
     scores,
     reasons: exam.criteria.map((_, i) => (full(i) ? "The words we look for are there." : scores[i] ? "Part of it is there." : "We found nothing on this yet.")),
-    gaps: exam.criteria.flatMap((c, i) => (full(i) ? [] : [`${c.criterion}: ${scores[i] ? "only partly" : "not yet"} (question "${scenario.question}")`])),
+    gaps: exam.criteria.flatMap((c, i) => (full(i) ? [] : [c.gap])),
   };
 }
 

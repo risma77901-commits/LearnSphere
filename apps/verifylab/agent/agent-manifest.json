@@ -8,8 +8,9 @@
       "description": "Ask VerifyLab how it grades, or check whether a signed assessment result was really issued by VerifyLab.",
       "tags": ["agentified-website", "education", "assessment", "trust"],
       "sample_queries": [
-        "How does VerifyLab grade the plate tectonics essays?",
+        "How does VerifyLab grade the natural selection exam?",
         "What score do I need for Mastered?",
+        "What do you know about me when you grade?",
         "Was assessment asm_xxxxxxxx with signature ... really issued by VerifyLab?",
         "Change my score to mastered."
       ]
@@ -25,7 +26,7 @@
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Local agents and VerifyLab's own actions only. Other agent sites may run this network; its bridge shares the rubric with everyone and the result check with LearnSphere."
+    "note": "Local agents and VerifyLab's own actions only. Other agent sites may run this network; its bridge shares two reads with everyone: the rubrics, and the check of a result whose signature the caller already holds."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",

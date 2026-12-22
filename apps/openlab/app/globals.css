@@ -97,4 +97,4 @@ body > :not(.ls) pre { background: #f0f0f4; padding: 12px; border-radius: 8px; o
 @container page (max-width: 700px) { .ls .shares { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---- Embedded page ---- */
-.ls.embed main { padding: 2px; }
+.ls.embed main { padding: clamp(12px, 2.2vw, 20px); }

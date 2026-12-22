@@ -47,7 +47,7 @@ function decide(body) {
     return call(has(/verify_assessment/), { assessmentId: /asm_\S+/.exec(U)[0], signature: /signature (\S+)/.exec(U)[1] });
   }
   if (/openlab|explain/i.test(U) && has(/openlab_guide/)) return calls.length ? done() : call(has(/openlab_guide/), { request: "Explain why subduction zones have deep earthquakes." });
-  if (has(/get_learning_material/)) return calls.length ? done() : call(has(/get_learning_material/), { level: "initial" });
+  if (has(/get_learning_material/)) return calls.length ? done() : call(has(/get_learning_material/), { competencyId: "geo.plate-quake.01", level: "initial" });
   return { content: "OK mock reply" };
 }
 http.createServer((req, res) => {

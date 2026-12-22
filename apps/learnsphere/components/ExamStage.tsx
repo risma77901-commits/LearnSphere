@@ -10,6 +10,7 @@ const COUNT = ["No", "One", "Two"];
 export function ExamStage({
   activity,
   practice,
+  given,
   exam,
   essays,
   onWrite,
@@ -19,6 +20,8 @@ export function ExamStage({
 }: {
   activity: ActivityResponse;
   practice?: PracticeResult;
+  /** The student's practice answers, by question. */
+  given: Record<string, string>;
   exam: ScenarioResponse;
   essays: Record<string, string>;
   onWrite: (scenarioId: string, essay: string) => void;
@@ -48,6 +51,7 @@ export function ExamStage({
                   <span className="sr-only">{f.correct ? "Right: " : "Wrong: "}</span>
                   {activity.practice.find((q) => q.id === f.questionId)?.prompt ?? f.questionId}
                 </b>
+                {given[f.questionId] && <span className="given">You said: {given[f.questionId]}</span>}
                 {f.note}
               </li>
             ))}

@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={fonts}>
+    <html lang="en" className={fonts} data-scroll-behavior="smooth">
       <head>
         <link rel="stylesheet" href="/assistant.css" />
       </head>

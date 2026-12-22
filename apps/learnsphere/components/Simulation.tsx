@@ -10,7 +10,7 @@ type SimulationInfo = ActivityResponse["simulation"];
  * OpenLab's simulation in a frame. It runs on OpenLab's site, so everything it says is checked:
  * the message must come from this frame and this origin, and fit the shared schema.
  */
-export function Simulation({ simulation, seen, onSeen }: { simulation: SimulationInfo; seen: SimulationInteraction[]; onSeen: (interaction: SimulationInteraction) => void }) {
+export function Simulation({ title, simulation, seen, onSeen }: { title: string; simulation: SimulationInfo; seen: SimulationInteraction[]; onSeen: (interaction: SimulationInteraction) => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState<number>();
   const latest = useRef(onSeen);
@@ -37,7 +37,7 @@ export function Simulation({ simulation, seen, onSeen }: { simulation: Simulatio
   return (
     <section className="part" data-site="openlab" aria-labelledby="simulation">
       <div className="part-head">
-        <h2 id="simulation">Try it first</h2>
+        <h2 id="simulation">{title}</h2>
         <span className="by openlab">
           <AgentMark agent="openlab" size={22} /> Runs on OpenLab
         </span>

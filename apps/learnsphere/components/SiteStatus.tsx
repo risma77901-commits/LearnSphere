@@ -18,7 +18,12 @@ export function SiteStatus() {
   const down = all.filter((id) => !status[id]);
   return (
     <span className="site-status" data-ok={down.length === 0} title={down.length ? `Not answering: ${down.map((id) => AGENT_NAMES[id]).join(", ")}` : undefined}>
-      {all.length - down.length} of {all.length} agents online
+      <span className="wide-only">
+        {all.length - down.length} of {all.length} agents online
+      </span>
+      <span className="narrow-only">
+        {all.length - down.length}/{all.length} online
+      </span>
     </span>
   );
 }

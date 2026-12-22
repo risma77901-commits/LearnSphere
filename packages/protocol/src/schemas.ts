@@ -5,8 +5,16 @@ import { PROTOCOL_VERSION } from "./constants";
 /* Basics                                                             */
 /* ------------------------------------------------------------------ */
 
+/** The three sites of this demo. */
 export const AgentId = z.enum(["learnsphere", "openlab", "verifylab"]);
 export type AgentId = z.infer<typeof AgentId>;
+
+/**
+ * A site's id in messages and on its agent card. Any site may take a lab's or an examiner's
+ * place, so this is an open name. What proves who is speaking is the key on the card.
+ */
+export const PeerId = z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/);
+export type PeerId = z.infer<typeof PeerId>;
 
 export const Competency = z.object({
   id: z.string(),
@@ -172,7 +180,7 @@ export const AssessmentResult = z.object({
   rubric: z.array(RubricScore),
   reasoning: z.string(),
   gaps: z.array(z.string()),
-  assessor: z.object({ agentId: z.literal("verifylab"), url: z.string().url() }),
+  assessor: z.object({ agentId: PeerId, url: z.string().url() }),
   issuedAt: z.string(),
   /** Grading engine used, e.g. "gemini:gemini-3.8-flash" or "stub-keyword". */
   gradedBy: z.string(),
@@ -204,8 +212,8 @@ export const IntentSchemas = {
 export const AgentMessage = z.object({
   protocol: z.literal(PROTOCOL_VERSION),
   messageId: z.string(),
-  from: AgentId,
-  to: AgentId,
+  from: PeerId,
+  to: PeerId,
   intent: Intent,
   /** Human-readable reason for the call — shown in the Agent Activity Trace. */
   reason: z.string(),
@@ -218,7 +226,7 @@ export const AgentReply = z.object({
   protocol: z.literal(PROTOCOL_VERSION),
   messageId: z.string(),
   inReplyTo: z.string(),
-  from: AgentId,
+  from: PeerId,
   status: z.enum(["ok", "error"]),
   sentAt: z.string(),
   payload: z.unknown(),
@@ -234,7 +242,7 @@ export type AgentReply = z.infer<typeof AgentReply>;
 
 export const AgentCard = z.object({
   protocol: z.literal(PROTOCOL_VERSION),
-  id: AgentId,
+  id: PeerId,
   name: z.string(),
   description: z.string(),
   url: z.string().url(),

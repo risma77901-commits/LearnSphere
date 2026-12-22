@@ -6,8 +6,11 @@
   "scripts": {
     "dev": "concurrently -n learnsphere,openlab,verifylab -c blue,green,magenta \"npm:dev -w apps/learnsphere\" \"npm:dev -w apps/openlab\" \"npm:dev -w apps/verifylab\"",
     "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present",
-    "keys": "node scripts/gen-keys.mjs"
+    "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces --if-present",
+    "test": "node --import ./scripts/ts.mjs --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"tests/unit/*.test.ts\"",
+    "keys": "node scripts/gen-keys.mjs",
+    "check-peer": "node --import ./scripts/ts.mjs scripts/check-peer.mts",
+    "verify-passport": "node scripts/verify-passport.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.0",

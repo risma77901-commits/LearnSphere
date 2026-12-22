@@ -27,7 +27,7 @@ export function PracticeStage({
   const left = activity.practice.filter((q) => !answers[q.id]).length;
   return (
     <>
-      <Simulation simulation={activity.simulation} seen={seen} onSeen={onSeen} />
+      <Simulation title={activity.level === "remedial" ? "Back to the lab" : "Try it first"} simulation={activity.simulation} seen={seen} onSeen={onSeen} />
 
       <section className="part" data-site="openlab" aria-labelledby="ideas">
         <div className="part-head">

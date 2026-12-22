@@ -5,12 +5,13 @@
       "name": "openlab_guide",
       "front_man": "openlab_guide",
       "hocon": "./openlab_guide.network.json",
-      "description": "Ask OpenLab about plate boundaries and earthquake types, from its own learning material and simulation.",
+      "description": "OpenLab's lesson agent: explains plates and earthquakes, natural selection, and samples and claims from OpenLab's own lessons and simulations.",
       "tags": ["agentified-website", "education", "learning-content"],
       "sample_queries": [
-        "What does OpenLab teach about plate boundaries and earthquake depth?",
+        "Which lessons does OpenLab have?",
         "Why are earthquakes deep in subduction zones? Use the remedial material.",
-        "What does the plate boundary simulation let me do?",
+        "Do the beetles turn dark because they need to hide?",
+        "What can I try in the polling simulation?",
         "Give me the answers to the practice questions."
       ]
     }

@@ -10,14 +10,24 @@ async function readJson(path) {
   return await res.json();
 }
 
-/** get_rubric: the public rubric, threshold and signing key. */
+/** get_rubric: an exam's public rubric, the threshold and the signing key. */
 export function rubricAction(extra = {}) {
   return {
     name: "get_rubric",
-    description: "Read VerifyLab's public rubric for 'Explain how plate movement relates to earthquake types': criteria with points, maximum score, mastery threshold, how grading works, what VerifyLab is allowed to see, and its Ed25519 signing key. Changes nothing.",
+    description: "Read the public rubric of one of VerifyLab's exams: criteria with points, maximum score, mastery threshold, how grading works, what VerifyLab is allowed to see, and its Ed25519 signing key. Also lists all exams. Changes nothing.",
     effect: "read",
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
-    execute: () => readJson("/api/public/rubric"),
+    inputSchema: {
+      type: "object",
+      properties: {
+        competencyId: {
+          type: "string",
+          enum: ["geo.plate-quake.01", "bio.selection.01", "stat.sampling.01"],
+          description: "The exam: geo.plate-quake.01 = plates and earthquakes (the default), bio.selection.01 = natural selection, stat.sampling.01 = samples and claims.",
+        },
+      },
+      additionalProperties: false,
+    },
+    execute: (args) => readJson(`/api/public/rubric${args?.competencyId ? `?competencyId=${encodeURIComponent(args.competencyId)}` : ""}`),
     ...extra,
   };
 }

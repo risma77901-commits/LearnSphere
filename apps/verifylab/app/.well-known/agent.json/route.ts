@@ -9,7 +9,7 @@ export function GET() {
     protocol: PROTOCOL_VERSION,
     id: "verifylab",
     name: "VerifyLab",
-    description: "Independent evaluator agent: creates new transfer scenarios and grades essays against a rubric.",
+    description: "Independent examiner: sets questions the student has not practised, grades the answers against a public rubric and signs the result.",
     url: SELF_URL,
     endpoint: `${SELF_URL}/api/agent`,
     intents: ["assessment.scenarios", "assessment.grade"],
