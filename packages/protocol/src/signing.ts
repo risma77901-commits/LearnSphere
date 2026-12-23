@@ -8,7 +8,9 @@ import {
   type KeyObject,
 } from "node:crypto";
 import { canonicalJson } from "./canonical";
-import type { Signature } from "./schemas";
+import { buildCredential, secureCredential, type AssessmentCredential } from "./credential";
+import { didWeb } from "./did";
+import type { AssessmentResult, Signature } from "./schemas";
 
 /** Server only (Node). Do not import from client components. */
 
@@ -59,4 +61,15 @@ export function verifyPayload(payload: unknown, signature: Signature, publicKeyB
   } catch {
     return false;
   }
+}
+
+/** The raw 32-byte public key: an Ed25519 SPKI is a fixed 12-byte header followed by the key. */
+export function rawPublicKey(keys: AgentKeys): Uint8Array {
+  return new Uint8Array(Buffer.from(keys.publicKeyB64, "base64").subarray(-32));
+}
+
+/** Issue a result as a W3C Verifiable Credential, signed with the same key as the plain signature. */
+export function issueCredential(result: AssessmentResult, siteUrl: string, keys: AgentKeys): Promise<AssessmentCredential> {
+  const did = didWeb(siteUrl);
+  return secureCredential(buildCredential(result, did), `${did}#${keys.keyId}`, (bytes) => new Uint8Array(edSign(null, bytes, keys.privateKey)));
 }

@@ -4,7 +4,7 @@ import type {
   AssessmentResult,
   Competency,
   PracticeResult,
-  Scenario,
+  ScenarioResponse,
   Signature,
 } from "@learnsphere/protocol/shared";
 
@@ -25,13 +25,15 @@ export interface TraceEvent {
   sent?: unknown;
   /** Reply payload from the target agent. */
   received?: unknown;
-  /** Signature on the reply, if any. */
+  /** Key id of the signature on the reply. LearnSphere rejects a reply whose signature doesn't fit. */
   signedBy?: string;
 }
 
 export interface Provenance {
   verified: boolean;
   keyId: string;
+  /** The key the check used, from VerifyLab's agent card. Sessions from before December 2026 don't have it. */
+  publicKey?: string;
   checkedAt: string;
   checks: { name: string; ok: boolean }[];
 }
@@ -41,6 +43,8 @@ export interface PassportEntry {
   status: "mastered" | "not_mastered" | "in_progress";
   result?: AssessmentResult;
   signature?: Signature;
+  /** The same result as a W3C Verifiable Credential. */
+  credential?: Record<string, unknown>;
   provenance?: Provenance;
   evidence: { label: string; href: string }[];
   remedialActivityId?: string;
@@ -52,10 +56,12 @@ export interface LearningSession {
   id: string;
   competency: Competency;
   stage: Stage;
+  /** A tour: the agents are real, the exam is VerifyLab's specimen paper and the answers are prepared. */
+  tour?: boolean;
   activity: ActivityResponse;
   activityHistory: ActivityResponse[];
   practiceResult?: PracticeResult;
-  assessment?: { assessmentId: string; scenarios: Scenario[]; rubricId: string };
+  assessment?: ScenarioResponse;
   attempts: number;
   passport: PassportEntry;
   trace: TraceEvent[];

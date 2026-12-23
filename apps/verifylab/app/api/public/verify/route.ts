@@ -1,4 +1,5 @@
-import { issued } from "@/lib/issued";
+import type { AssessmentCredential } from "@learnsphere/protocol";
+import { findIssued } from "@/lib/issued";
 
 /**
  * Confirms that VerifyLab issued a result (site action `verify_assessment`).
@@ -13,8 +14,10 @@ export async function GET(req: Request) {
   if (!assessmentId || !signature) {
     return Response.json({ ok: false, reason: "Give both the assessmentId and the signature value from the Learning Passport." });
   }
-  const signed = await issued.get(assessmentId);
-  if (!signed || signed.signature.value !== signature) {
+  const signed = await findIssued(assessmentId);
+  // A Verifiable Credential carries a proofValue instead of the plain signature. Either will do.
+  const proof = (signed?.credential as AssessmentCredential | undefined)?.proof?.proofValue;
+  if (!signed || (signature !== signed.signature.value && signature !== proof)) {
     return Response.json({
       ok: true,
       issuedByVerifyLab: false,

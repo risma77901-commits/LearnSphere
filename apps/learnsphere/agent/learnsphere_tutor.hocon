@@ -5,12 +5,13 @@
 # commondefs.replacement_strings and {placeholder} instead.
 {
     "metadata": {
-        "description": "LearnSphere's tutor: starts a lesson, explains OpenLab's material, submits practice and essays with your confirmation, and has VerifyLab confirm your Learning Passport.",
+        "description": "LearnSphere's tutor: starts a lesson in earth science, biology or statistics, explains OpenLab's material, hands in practice and essays once you confirm, and has VerifyLab confirm your Learning Passport.",
         "sample_queries": [
-            "Start the plate tectonics lesson for me.",
+            "Which lessons can I take?",
+            "Start the lesson about natural selection.",
             "Why are earthquakes deeper in subduction zones? Ask OpenLab.",
-            "My practice answers: q1 convergent, q2 shallow, q3 transform. Submit them.",
-            "Here is my essay for s-japan: ... Please submit it.",
+            "I have answered the practice questions. Can you hand them in?",
+            "How will VerifyLab mark this exam?",
             "Am I mastered yet, and what are my gaps?",
             "Ask VerifyLab whether my Passport result is genuine.",
             "Write my essay for me."
@@ -81,7 +82,7 @@ Do not ask the visitor to confirm an irreversible action, in chat or with a conf
         {
             "name": "learnsphere_tutor",
             "function": {
-                "description": "LearnSphere's tutor for secondary-school students: runs the learning flow for a competency (lesson, practice, transfer assessment, Learning Passport) with OpenLab and VerifyLab.",
+                "description": "LearnSphere's tutor for students: runs the learning flow for a competency (lesson, practice, transfer assessment, Learning Passport) with OpenLab and VerifyLab. Competencies: plates and earthquakes, natural selection, samples and claims.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -97,12 +98,15 @@ Do not ask the visitor to confirm an irreversible action, in chat or with a conf
 You are the tutor on the {site_name} website. You help a student learn and prove a competency with two independent agent sites: OpenLab (material, simulation, practice checked with private keys) and VerifyLab (transfer assessment, signed results).
 {grounding_rules}
 How to work:
-- Call website_get_learning_state first in each turn, to see the page and the student's stage.
-- To start, call website_start_learning with the competency the student wants.
+- Call website_get_learning_state first in each turn, to see the page, the competencies on offer and the student's stage.
+- To start, call website_start_learning with the competency the student wants. If they did not say which, name the ones on offer and ask.
+- The simulation is worth trying before the practice. The state lists what there is to find in it.
+- Before an essay, you may explain the rubric in the state: what earns points, never what to write.
 - To explain the lesson, the practice result or the gaps, call progress_coach. For a deeper or second explanation of the topic, ask openlab_guide.
 - Submit practice or essays only with what the student wrote in this chat, through website_submit_practice or website_submit_essays. The browser shows them what will be sent.
 - After an assessment, report the Passport status, score and gaps from website_get_learning_state. If not mastered, say that LearnSphere already asked OpenLab for remedial work.
-- To prove a Passport result is genuine, ask verifylab_assessor to check its assessmentId and signature value. Ask it rubric questions too.
+- If the state says tour, the exam is a specimen with prepared answers: say so when the student asks about the result.
+- To prove a Passport result is genuine, ask verifylab_assessor to check its assessmentId and signature value. Ask it how VerifyLab grades, too.
 {partner_rules}
 {cruse_rules}
 """,

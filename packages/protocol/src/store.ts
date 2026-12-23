@@ -1,4 +1,6 @@
 import { Redis } from "@upstash/redis";
+import { PRODUCTION_URLS } from "./constants";
+import type { AgentId } from "./schemas";
 
 /**
  * Simple key-value store.
@@ -12,7 +14,7 @@ export interface Store<T> {
   set(id: string, value: T): Promise<void>;
 }
 
-const TTL_SECONDS = 60 * 60 * 24 * 14; // 14 days, enough for the judging period
+const TTL_SECONDS = 60 * 60 * 24 * 120; // 120 days, so a Passport link still opens after the judging period
 
 let redis: Redis | null | undefined;
 function getRedis(): Redis | null {
@@ -57,4 +59,12 @@ export function resolveSelfUrl(defaultPort: number): string {
   if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/$/, "");
   if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
   return `http://localhost:${defaultPort}`;
+}
+
+const LOCAL_URLS: Record<AgentId, string> = { learnsphere: "http://localhost:3000", openlab: "http://127.0.0.1:3001", verifylab: "http://127.0.0.1:3002" };
+
+/** Links to the three sites, for headers and footers: from the environment, else production or localhost. */
+export function siteUrls(): Record<AgentId, string> {
+  const url = (id: AgentId) => process.env[`${id.toUpperCase()}_URL`]?.replace(/\/$/, "") || (process.env.VERCEL ? PRODUCTION_URLS[id] : LOCAL_URLS[id]);
+  return { learnsphere: url("learnsphere"), openlab: url("openlab"), verifylab: url("verifylab") };
 }

@@ -26,6 +26,7 @@ export async function GET(req: Request) {
       sessionId: s.id,
       competency: s.competency,
       stage: s.stage,
+      tour: s.tour ? "Quick tour: a specimen exam with prepared answers." : undefined,
       attempts: s.attempts,
       activity:
         s.stage === "practice"
@@ -40,7 +41,7 @@ export async function GET(req: Request) {
             }
           : undefined,
       practiceResult: s.practiceResult && { correct: s.practiceResult.correct, total: s.practiceResult.total, summary: s.practiceResult.summary },
-      assessment: s.assessment && { from: "VerifyLab", assessmentId: s.assessment.assessmentId, rubricId: s.assessment.rubricId, scenarios: s.assessment.scenarios },
+      assessment: s.assessment && { from: "VerifyLab", assessmentId: s.assessment.assessmentId, rubricId: s.assessment.rubricId, rubric: s.assessment.rubric, scenarios: s.assessment.scenarios },
       passport: {
         status: p.status,
         url: `/passport/${s.id}`,

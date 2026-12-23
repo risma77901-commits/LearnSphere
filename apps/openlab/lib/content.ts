@@ -1,84 +1,53 @@
-import type { ActivityRequest, ActivityResponse, PracticeSubmit, PracticeResult } from "@learnsphere/protocol";
-import { createStore, newId } from "@learnsphere/protocol";
+import { createStore, findCompetency, newId, type ActivityRequest, type ActivityResponse, type CompetencyId, type PracticeResult, type PracticeSubmit } from "@learnsphere/protocol";
 import { SELF_URL } from "./config";
-
-/**
- * ANSWER KEYS — exist only on the OpenLab server.
- * Never sent to LearnSphere or VerifyLab.
- */
-const ANSWER_KEYS: Record<string, { answer: string; note: string }> = {
-  q1: { answer: "convergent", note: "Subduction happens at convergent boundaries: an oceanic plate sinks beneath another plate." },
-  q2: { answer: "shallow", note: "Divergent boundaries produce shallow earthquakes because the crust is thin and magma rises." },
-  q3: { answer: "transform", note: "The San Andreas Fault is a transform boundary: the plates slide past each other horizontally." },
-  r1: { answer: "deep", note: "In subduction zones, earthquakes range from shallow to deep (the Wadati–Benioff zone) along the sinking plate." },
-  r2: { answer: "convergent", note: "Trench + volcanoes + deep earthquakes = the signature of a convergent (subduction) boundary." },
-};
+import { LESSONS } from "./lessons";
 
 // Published activities (Upstash Redis when online, memory when local).
-const activities = createStore<ActivityResponse>("openlab:activity");
+const activities = createStore<ActivityResponse & { competencyId: CompetencyId }>("openlab:activity");
 
-const MATERIAL_INITIAL = `## Plate movement & earthquake types
-- **Divergent** (plates move apart): thin crust, rising magma → **shallow** earthquakes, usually small to moderate.
-- **Convergent** (plates move together): where subduction occurs, earthquakes range from **shallow to deep** (down to ~700 km) along the sinking plate. Can cause large earthquakes and tsunamis.
-- **Transform** (plates slide past each other): **shallow** earthquakes that can be strong because friction stress builds up.
-
-Try the simulation: move the slider to change the plate motion and watch the earthquake depth.`;
-
-const MATERIAL_REMEDIAL = `## Focus: where earthquake depth comes from
-Earthquake depth depends on **where rock breaks**. In a subduction zone the plate sinks deep into the mantle,
-so brittle rock exists down to hundreds of km → deep earthquakes. At divergent and transform boundaries the brittle part is only the upper crust → shallow earthquakes.`;
+function requireCompetency(id: string) {
+  const competency = findCompetency(id);
+  if (!competency) throw new Error(`OpenLab has no lesson for "${id}"`);
+  return competency;
+}
 
 /** The public part of an activity: material, simulation and practice questions. Never the answer keys. */
-export function buildActivityContent(level: ActivityRequest["level"], gaps: string[] = []): Omit<ActivityResponse, "activityId"> {
-  const remedial = level === "remedial";
+export function buildActivityContent(competencyId: string, level: ActivityRequest["level"], gaps: string[] = []): Omit<ActivityResponse, "activityId"> {
+  const { id, picture } = requireCompetency(competencyId);
+  const lesson = LESSONS[id];
+  const { title, material, questions } = lesson[level];
   return {
     level,
-    title: remedial ? "Remedial: earthquake depth & subduction" : "Exploring plate boundaries",
-    material: remedial
-      ? `${MATERIAL_REMEDIAL}\n\n**Gaps to close:**\n${gaps.map((g) => `- ${g}`).join("\n") || "- (none specified)"}`
-      : MATERIAL_INITIAL,
-    simulation: {
-      embedUrl: `${SELF_URL}/sim`,
-      description: "Move the plate-motion slider; the simulation shows the boundary type and the kind of earthquake.",
-    },
-    practice: remedial
-      ? [
-          { id: "r1", prompt: "Earthquakes in a subduction zone can reach…", choices: ["shallow depths only", "deep"] },
-          { id: "r2", prompt: "An ocean trench + volcanoes + deep earthquakes are the signature of a… boundary", choices: ["divergent", "convergent", "transform"] },
-        ]
-      : [
-          { id: "q1", prompt: "Subduction happens at a… plate boundary", choices: ["divergent", "convergent", "transform"] },
-          { id: "q2", prompt: "Earthquakes at a mid-ocean ridge (divergent) are usually…", choices: ["shallow", "deep"] },
-          { id: "q3", prompt: "The San Andreas Fault is a… boundary", choices: ["divergent", "convergent", "transform"] },
-        ],
+    title,
+    material: gaps.length ? `${material}\n\n**What the examiner missed in your answer:**\n${gaps.map((g) => `- ${g}`).join("\n")}` : material,
+    simulation: { embedUrl: `${SELF_URL}/sim/${picture}`, ...lesson.simulation },
+    practice: questions.map(({ id, prompt, choices }) => ({ id, prompt, choices })),
   };
 }
 
 export async function createActivity(req: ActivityRequest): Promise<ActivityResponse> {
-  const activity: ActivityResponse = {
-    activityId: newId("act"),
-    ...buildActivityContent(req.level, req.gaps),
-  };
-  await activities.set(activity.activityId, activity);
+  const competencyId = requireCompetency(req.competency.id).id;
+  const activity: ActivityResponse = { activityId: newId("act"), ...buildActivityContent(competencyId, req.level, req.gaps) };
+  await activities.set(activity.activityId, { ...activity, competencyId });
   return activity;
 }
 
 export async function gradePractice(sub: PracticeSubmit): Promise<PracticeResult> {
   const activity = await activities.get(sub.activityId);
   if (!activity) throw new Error(`Unknown activityId: ${sub.activityId}`);
-  const feedback = activity.practice.map((q) => {
+  // Activities stored before OpenLab had more than one lesson carry no competencyId.
+  const lesson = LESSONS[activity.competencyId ?? "geo.plate-quake.01"];
+  const feedback = lesson[activity.level].questions.map((q) => {
     const given = sub.answers.find((a) => a.questionId === q.id)?.answer ?? "";
-    const key = ANSWER_KEYS[q.id];
-    const correct = given.toLowerCase() === key.answer;
-    return { questionId: q.id, correct, note: key.note };
+    return { questionId: q.id, correct: given.trim().toLowerCase() === q.answer.toLowerCase(), note: q.note };
   });
   const correct = feedback.filter((f) => f.correct).length;
-  const explored = [...new Set(sub.interactions.map((i) => i.boundary))];
+  const tried = lesson.simulation.states.filter((s) => sub.interactions.some((i) => i.state === s.id)).map((s) => s.label);
   return {
     activityId: sub.activityId,
     correct,
     total: feedback.length,
     feedback,
-    summary: `Practice ${correct}/${feedback.length} correct. Boundaries explored in the simulation: ${explored.join(", ") || "none yet"}.`,
+    summary: `Practice ${correct}/${feedback.length} correct. Tried in the simulation: ${tried.join(", ") || "nothing yet"}.`,
   };
 }

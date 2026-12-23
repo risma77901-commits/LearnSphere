@@ -5,7 +5,7 @@ import {
   AgentMessage,
   AgentReply,
   IntentSchemas,
-  type AgentId,
+  type PeerId,
   type Intent,
   type Signature,
 } from "./schemas";
@@ -15,14 +15,26 @@ type Req<I extends Intent> = z.input<(typeof IntentSchemas)[I]["request"]>;
 type Res<I extends Intent> = z.infer<(typeof IntentSchemas)[I]["response"]>;
 
 export function newId(prefix: string) {
-  return `${prefix}_${randomUUID().slice(0, 8)}`;
+  // 64 random bits: the link to a session is the only thing that protects it.
+  return `${prefix}_${randomUUID().replaceAll("-", "").slice(0, 16)}`;
+}
+
+/** An error in words: schema errors as "field: problem". */
+export function inWords(e: unknown): string {
+  const issues = (e as { issues?: { path: PropertyKey[]; message: string }[] } | null)?.issues;
+  if (issues) return issues.map((i) => (i.path.length ? `${i.path.join(".")}: ${i.message}` : i.message)).join("; ");
+  return e instanceof Error ? e.message : String(e);
 }
 
 /** Fetch & validate the agent card at a base URL. */
 export async function fetchAgentCard(baseUrl: string): Promise<AgentCard> {
   const res = await fetch(new URL(AGENT_CARD_PATH, baseUrl), { cache: "no-store", signal: AbortSignal.timeout(10_000) });
   if (!res.ok) throw new Error(`Agent card ${baseUrl} -> HTTP ${res.status}`);
-  return AgentCard.parse(await res.json());
+  const card: unknown = await res.json();
+  // Sites that work together are never updated in the same second.
+  const theirs = (card as { protocol?: unknown } | null)?.protocol;
+  if (typeof theirs === "string" && theirs !== PROTOCOL_VERSION) throw new Error(`${new URL(baseUrl).host} speaks ${theirs}, this site speaks ${PROTOCOL_VERSION}`);
+  return AgentCard.parse(card);
 }
 
 export interface SendResult<I extends Intent> {
@@ -36,8 +48,8 @@ export interface SendResult<I extends Intent> {
 /** Send an AgentMessage to another agent and validate the reply for the intent. */
 export async function sendAgentMessage<I extends Intent>(opts: {
   endpoint: string;
-  from: AgentId;
-  to: AgentId;
+  from: PeerId;
+  to: PeerId;
   intent: I;
   reason: string;
   payload: Req<I>;
@@ -81,7 +93,7 @@ export async function sendAgentMessage<I extends Intent>(opts: {
 
 /** Receiver-side helper: build a reply. */
 export function buildReply(
-  from: AgentId,
+  from: PeerId,
   inReplyTo: string,
   payload: unknown,
   signature?: Signature,
@@ -98,7 +110,7 @@ export function buildReply(
   };
 }
 
-export function buildError(from: AgentId, inReplyTo: string, code: string, message: string): AgentReply {
+export function buildError(from: PeerId, inReplyTo: string, code: string, message: string): AgentReply {
   return {
     protocol: PROTOCOL_VERSION,
     messageId: newId("msg"),

@@ -1,99 +1,109 @@
+import type { AgentId } from "@learnsphere/protocol/shared";
+import { AGENT_NAMES, AgentMark } from "@learnsphere/ui";
 import type { TraceEvent } from "@/lib/types";
 
-const AGENTS = {
-  learnsphere: { label: "LearnSphere", color: "#3b5bdb", role: "coordinator" },
-  openlab: { label: "OpenLab", color: "#2b8a3e", role: "content provider" },
-  verifylab: { label: "VerifyLab", color: "#ae3ec9", role: "independent evaluator" },
-} as const;
+const LANES: AgentId[] = ["learnsphere", "openlab", "verifylab"];
 
-const KIND = {
-  call: { label: "Call", icon: "→" },
-  decision: { label: "Autonomous decision", icon: "◆" },
-  verify: { label: "Verification", icon: "✓" },
-} as const;
-
-function Agent({ id }: { id: keyof typeof AGENTS }) {
-  const a = AGENTS[id];
-  return <b style={{ color: a.color }}>{a.label}</b>;
+/** What each message means, in the words of someone watching. */
+function title(e: TraceEvent): string {
+  const level = (e.sent as { level?: string } | undefined)?.level;
+  switch (e.intent) {
+    case "activity.request":
+      return level === "remedial" ? "Asks for a second lesson" : "Asks for a lesson";
+    case "practice.submit":
+      return "Hands in the practice";
+    case "assessment.scenarios":
+      return "Asks for new questions";
+    case "assessment.grade":
+      return "Hands in the answers";
+    case "provenance.check":
+      return e.status === "ok" ? "Signature checked, result accepted" : "Signature check failed";
+    case "decide.remedial":
+      return "Decides: one more lesson, aimed at the gaps";
+    case "passport.update":
+      return "Stamps the Passport: Mastered";
+    default:
+      return e.intent;
+  }
 }
 
-/** Agent Activity Trace: timeline of who called whom, why, and what data was shared. */
+const seconds = (ms: number) => (ms < 950 ? `${Math.max(0.01, ms / 1000).toFixed(2)} s` : `${(ms / 1000).toFixed(1)} s`);
+
+/**
+ * Agent Activity Trace, drawn as a sequence diagram: one lifeline per site, one row per event.
+ * A row opens to show why it happened and exactly what was sent and received.
+ */
 export function AgentTrace({ events, pending }: { events: TraceEvent[]; pending?: string }) {
   return (
-    <div className="card trace">
-      <div className="trace-head">
-        <div className="trace-title">
-          <h3>Agent Activity Trace</h3>
-          <span className="trace-count">
-            {events.length} {events.length === 1 ? "event" : "events"}
+    <div className="trace">
+      <div className="trace-lanes" aria-hidden>
+        {LANES.map((id) => (
+          <span key={id} className={id}>
+            <AgentMark agent={id} size={26} /> {AGENT_NAMES[id]}
           </span>
-        </div>
-        <div className="legend">
-          {Object.entries(AGENTS).map(([id, a]) => (
-            <span key={id} className="chip" style={{ color: a.color }}>
-              <i /> {a.label} <span className="muted">· {a.role}</span>
-            </span>
-          ))}
-        </div>
+        ))}
       </div>
-      <div className="trace-body">
-        {events.length === 0 && !pending && <p className="empty">No activity yet. Agent calls will appear here live.</p>}
-        <ol className="timeline">
-          {events.map((e, idx) => {
-            const k = KIND[e.kind];
-            const latest = idx === events.length - 1;
-            return (
-              <li
-                key={e.id}
-                className={`ev ev-${e.kind} ${e.status === "error" ? "ev-error" : ""} ${latest ? "ev-new" : ""}`}
-                style={{ ["--dot" as string]: AGENTS[e.to].color }}
-              >
-                <div className="ev-box">
-                  <div className="ev-meta">
-                    <span className="ev-kind">{k.icon} {k.label}</span>
-                    <span className="ev-time">{new Date(e.at).toLocaleTimeString("en-GB")}</span>
-                    {e.durationMs !== undefined && <span>{e.durationMs} ms</span>}
-                  </div>
-                  <div className="ev-head">
-                    {e.kind === "decision" ? (
-                      <><Agent id={e.from} /> decides</>
-                    ) : (
-                      <><Agent id={e.from} /> <span className="ev-arrow">→</span> <Agent id={e.to} /></>
+      {events.length === 0 && !pending && <p className="trace-empty">Nothing yet. Every call between the sites will show up here.</p>}
+      <ol className="trace-rows">
+        {events.map((e) => {
+          const failed = e.status === "error";
+          return (
+            <li key={e.id} className={`ev ${e.kind} to-${e.to}${failed ? " failed" : ""}`}>
+              <details>
+                <summary>
+                  <span className="ev-title">
+                    <span className="sr-only">
+                      {AGENT_NAMES[e.from]}
+                      {e.kind === "call" ? ` to ${AGENT_NAMES[e.to]}` : ""}:{" "}
+                    </span>
+                    {title(e)}
+                  </span>
+                  {e.kind === "call" && (
+                    <>
+                      <i className="arrow out" />
+                      <span className="ev-reply">
+                        {failed ? "No usable answer" : `${e.signedBy ? "Signed reply" : "Reply"}${e.durationMs === undefined ? "" : `, ${seconds(e.durationMs)}`}`}
+                      </span>
+                      <i className="arrow back" />
+                    </>
+                  )}
+                </summary>
+                <div className="ev-more">
+                  <p>{e.reason}</p>
+                  <p className="small muted">
+                    <code>{e.intent}</code> at {new Date(e.at).toISOString().slice(11, 19)} UTC
+                    {e.signedBy && (
+                      <>
+                        , signed with <code>{e.signedBy}</code>
+                      </>
                     )}
-                    <code>{e.intent}</code>
-                    <span className={`badge ${e.status === "ok" ? "ok" : "no"}`}>{e.status === "ok" ? "ok" : "failed"}</span>
-                    {e.signedBy && <span className="badge sig" title={e.signedBy}>🔏 signed</span>}
-                  </div>
-                  <div className="ev-reason">{e.reason}</div>
-                  {e.detail && <pre className="ev-detail">{e.detail}</pre>}
-                  {(e.sent !== undefined || e.received !== undefined) && (
-                    <details>
-                      <summary>Show exchanged data</summary>
-                      {e.sent !== undefined && (
-                        <>
-                          <div className="muted">Sent to {AGENTS[e.to].label}:</div>
-                          <pre>{JSON.stringify(e.sent, null, 2)}</pre>
-                        </>
-                      )}
-                      {e.received !== undefined && (
-                        <>
-                          <div className="muted">Received:</div>
-                          <pre>{JSON.stringify(e.received, null, 2)}</pre>
-                        </>
-                      )}
-                    </details>
+                  </p>
+                  {e.detail && <pre tabIndex={0}>{e.detail}</pre>}
+                  {e.sent !== undefined && (
+                    <>
+                      <h4>Sent to {AGENT_NAMES[e.to]}</h4>
+                      <pre tabIndex={0}>{JSON.stringify(e.sent, null, 2)}</pre>
+                    </>
+                  )}
+                  {e.received !== undefined && (
+                    <>
+                      <h4>Received</h4>
+                      <pre tabIndex={0}>{JSON.stringify(e.received, null, 2)}</pre>
+                    </>
                   )}
                 </div>
-              </li>
-            );
-          })}
-          {pending && (
-            <li className="ev ev-pending">
-              <span className="spinner" /> {pending}
+              </details>
             </li>
-          )}
-        </ol>
-      </div>
+          );
+        })}
+        {pending && (
+          <li className="ev pending" role="status">
+            <span className="ev-title">
+              <i className="spinner" /> {pending}
+            </span>
+          </li>
+        )}
+      </ol>
     </div>
   );
 }

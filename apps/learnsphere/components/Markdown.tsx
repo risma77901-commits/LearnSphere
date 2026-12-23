@@ -32,5 +32,5 @@ export function Markdown({ source }: { source: string }) {
     }
   }
   flush();
-  return <div>{blocks}</div>;
+  return <div className="markdown">{blocks}</div>;
 }

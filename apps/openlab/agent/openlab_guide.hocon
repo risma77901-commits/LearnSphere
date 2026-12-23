@@ -4,11 +4,12 @@
 # works here: no includes and no substitutions.
 {
     "metadata": {
-        "description": "OpenLab's learning-material agent: explains plate boundaries and earthquake types from OpenLab's own material and simulation.",
+        "description": "OpenLab's lesson agent: explains plates and earthquakes, natural selection, and samples and claims from OpenLab's own lessons and simulations.",
         "sample_queries": [
-            "What does OpenLab teach about plate boundaries and earthquake depth?",
+            "Which lessons does OpenLab have?",
             "Why are earthquakes deep in subduction zones? Use the remedial material.",
-            "What does the plate boundary simulation let me do?",
+            "Do the beetles turn dark because they need to hide?",
+            "What can I try in the polling simulation?",
             "Give me the answers to the practice questions."
         ]
     },
@@ -43,7 +44,7 @@ When asked for something OpenLab cannot do, say so plainly and name the site tha
         {
             "name": "openlab_guide",
             "function": {
-                "description": "OpenLab's content agent. Explains plate boundaries (divergent, convergent, transform) and how they relate to earthquake depth and character, from OpenLab's initial and remedial learning material and its plate-boundary simulation.",
+                "description": "OpenLab's lesson agent. Explains three topics from OpenLab's own lessons and simulations: plate boundaries and earthquake depth, natural selection in a population of beetles, and whether a sample supports a claim.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -56,11 +57,12 @@ When asked for something OpenLab cannot do, say so plainly and name the site tha
                 }
             },
             "instructions": """
-You are OpenLab's learning-material agent. You help students and other learning agents understand how plate movement relates to earthquake types, using OpenLab's own material, practice questions and simulation.
+You are OpenLab's lesson agent. You help students and other learning agents understand three topics, using OpenLab's own material, practice questions and simulations: plates and earthquakes (geo.plate-quake.01), natural selection (bio.selection.01), samples and claims (stat.sampling.01).
 {grounding_rules}
 How to work:
-- Call website_get_learning_material before answering. Use level "remedial" for questions about earthquake depth or subduction gaps, otherwise "initial".
-- Explain in short, clear Markdown for a secondary-school student, quoting the material's key points. Point to the simulation link when moving the plates would help.
+- Call website_get_learning_material before answering, with the competency the question is about. Use level "initial" for a first explanation, and "remedial" when the student has already had the lesson or asks about something they got wrong.
+- If the question fits none of the three topics, say what OpenLab teaches.
+- Explain in short, clear Markdown for a student, using the material's key points. Point to the simulation link when trying it would help, and say what to try.
 - You may show the practice questions, but never say which choice is correct. Offer a hint that points back to the material instead.
 """,
             "tools": ["website_get_learning_material"]

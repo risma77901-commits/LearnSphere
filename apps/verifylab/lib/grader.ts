@@ -1,43 +1,10 @@
 import type { AssessmentResult, GradeRequest, RubricScore } from "@learnsphere/protocol";
-import { assessments, SCENARIO_BANK } from "./scenarios";
-import { CRITERIA, RUBRIC_ID, THRESHOLD } from "./rubric";
+import { assessments } from "./assessments";
 import { SELF_URL } from "./config";
-import type { EssayToGrade, LlmGrade } from "./grading-prompt";
+import { examFor, findScenario, maxScore, threshold } from "./exams";
+import type { GradingJob, LlmGrade } from "./grading-prompt";
+import { keywordScore, type ScenarioScore } from "./keyword-grader";
 import { providerChain } from "./providers";
-
-/** Per-scenario score: [boundary, quake, reasoning] + reasoning per criterion. */
-interface ScenarioScore {
-  scores: number[];
-  reasons: string[];
-}
-
-/**
- * FALLBACK keyword grader: used when no LLM is configured or all LLM calls fail,
- * so the demo always works without any API key.
- */
-function stubScore(essay: string, expect: { boundary: string; depth: string }): ScenarioScore & { gaps: string[] } {
-  const t = essay.toLowerCase();
-  const gaps: string[] = [];
-
-  const boundaryOk = t.includes(expect.boundary) || (expect.boundary === "convergent" && /subduct|sinks|sinking/.test(t));
-  const boundary = boundaryOk ? 4 : /convergent|divergent|transform/.test(t) ? 1 : 0;
-  if (!boundaryOk) gaps.push(`Does not yet identify the ${expect.boundary} boundary correctly`);
-
-  const depthOk = t.includes(expect.depth);
-  const quake = depthOk ? (/depth|focus|foci|km/.test(t) ? 4 : 3) : /earthquake|quake/.test(t) ? 1 : 0;
-  if (!depthOk) gaps.push(`Does not yet explain why earthquakes at a ${expect.boundary} boundary are ${expect.depth}`);
-
-  const causal = (t.match(/because|so that|therefore|causes|caused|leads to|as a result|which means/g) ?? []).length;
-  const reasoning = Math.round(Math.min(4, causal * 1.5 + (t.length > 200 ? 1 : 0)));
-  if (reasoning < 2) gaps.push("Cause-and-effect reasoning is not yet explicit");
-
-  const reasons = [
-    boundaryOk ? "Boundary type identified." : "Boundary type not yet correct.",
-    depthOk ? "Earthquake character stated." : "Earthquake character not yet explained.",
-    reasoning >= 2 ? "Shows cause-and-effect reasoning." : "Cause and effect not yet explicit.",
-  ];
-  return { scores: [boundary, quake, reasoning], reasons, gaps };
-}
 
 /** Total time for all LLM graders, and for one of them. VerifyLab's function limit is 60 s. */
 const GRADING_BUDGET_MS = 40_000;
@@ -57,25 +24,25 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 export async function grade(req: GradeRequest): Promise<AssessmentResult> {
   const record = await assessments.get(req.assessmentId);
   if (!record) throw new Error(`Unknown assessmentId: ${req.assessmentId}`);
+  const { competency } = record.request;
+  const exam = examFor(competency.id);
 
-  const items: EssayToGrade[] = record.scenarioIds.map((sid) => {
-    const sc = SCENARIO_BANK.find((s) => s.id === sid)!;
-    return {
-      scenarioId: sid,
-      context: sc.context,
-      question: sc.question,
-      expect: sc.expect,
-      essay: req.answers.find((a) => a.scenarioId === sid)?.essay ?? "",
-    };
-  });
+  const job: GradingJob = {
+    exam,
+    competency: competency.title,
+    items: record.scenarioIds.map((id) => {
+      const { context, question, reference } = findScenario(exam, id);
+      return { scenarioId: id, context, question, reference, essay: req.answers.find((a) => a.scenarioId === id)?.essay ?? "" };
+    }),
+  };
 
   let perScenario: ScenarioScore[];
   let gaps: string[];
   let overall: string | undefined;
   let gradedBy: string;
 
-  // Try each LLM provider in turn; if all fail → stub. A shared time budget keeps the whole
-  // grade (and the stub fallback) inside the serverless time limit, so a hanging provider
+  // Try each LLM provider in turn; if all fail → keywords. A shared time budget keeps the whole
+  // grade (and the fallback) inside the serverless time limit, so a hanging provider
   // cannot turn into a timeout for LearnSphere.
   let llm: LlmGrade | undefined;
   let llmName = "";
@@ -87,7 +54,7 @@ export async function grade(req: GradeRequest): Promise<AssessmentResult> {
       break;
     }
     try {
-      llm = await withTimeout(p.grade(items), Math.min(left, PROVIDER_TIMEOUT_MS), p.name);
+      llm = await withTimeout(p.grade(job), Math.min(left, PROVIDER_TIMEOUT_MS), p.name);
       llmName = `${p.name}:${p.model}`;
       break;
     } catch (e) {
@@ -96,25 +63,26 @@ export async function grade(req: GradeRequest): Promise<AssessmentResult> {
   }
 
   if (llm) {
-    perScenario = items.map((it) => {
+    perScenario = job.items.map((it) => {
       const s = llm.scenarios.find((x) => x.scenarioId === it.scenarioId);
+      const marks = exam.criteria.map((c) => s?.criteria.find((k) => k.criterionId === c.id));
       return {
-        scores: CRITERIA.map((c) => clamp(s?.criteria.find((k) => k.criterionId === c.id)?.points ?? 0, c.maxPoints)),
-        reasons: CRITERIA.map((c) => s?.criteria.find((k) => k.criterionId === c.id)?.reasoning ?? "-"),
+        scores: exam.criteria.map((c, i) => clamp(marks[i]?.points ?? 0, c.maxPoints)),
+        reasons: marks.map((m) => m?.reasoning ?? "-"),
       };
     });
     gaps = llm.gaps;
     overall = llm.overallReasoning;
     gradedBy = llmName;
   } else {
-    const stub = items.map((it) => stubScore(it.essay, it.expect));
-    perScenario = stub;
-    gaps = [...new Set(stub.flatMap((s) => s.gaps))];
+    const marks = job.items.map((it) => keywordScore(exam, it.scenarioId, it.essay));
+    perScenario = marks;
+    gaps = [...new Set(marks.flatMap((s) => s.gaps))].slice(0, 4);
     gradedBy = "stub-keyword";
   }
 
   const n = perScenario.length;
-  const rubric: RubricScore[] = CRITERIA.map((c, i) => {
+  const rubric: RubricScore[] = exam.criteria.map((c, i) => {
     const avg = perScenario.reduce((a, s) => a + s.scores[i], 0) / n;
     return {
       criterion: c.criterion,
@@ -124,30 +92,25 @@ export async function grade(req: GradeRequest): Promise<AssessmentResult> {
     };
   });
   const score = round1(rubric.reduce((a, r) => a + r.points, 0));
-  const maxScore = CRITERIA.reduce((a, c) => a + c.maxPoints, 0);
   // Status is decided in code from the rubric threshold, not by the model's opinion.
-  // Compare with the threshold as published in the result (rounded like the score), so a
-  // score equal to the threshold shown on the Passport counts as mastered.
-  const threshold = round1(maxScore * THRESHOLD);
-  const mastered = score >= threshold;
+  const mastered = score >= threshold(exam);
 
   return {
     assessmentId: req.assessmentId,
-    competency: record.request.competency,
+    competency,
     status: mastered ? "mastered" : "not_mastered",
     score,
-    maxScore,
-    threshold,
-    rubricId: RUBRIC_ID,
+    maxScore: maxScore(exam),
+    threshold: threshold(exam),
+    rubricId: exam.rubricId,
     rubric,
     reasoning:
       overall ??
-      (mastered
-        ? "The student transfers plate-boundary concepts to new contexts and explains earthquake depth causally."
-        : "The student does not yet consistently link plate boundary type to earthquake depth in new contexts."),
+      "No AI model was available, so a simple keyword check marked this answer. It looks for the right ideas by their words and cannot judge the explanation. Treat it as practice.",
     gaps: mastered ? [] : gaps,
     assessor: { agentId: "verifylab", url: SELF_URL },
     issuedAt: new Date().toISOString(),
     gradedBy,
+    ...(record.request.specimen ? { specimen: true as const } : {}),
   };
 }

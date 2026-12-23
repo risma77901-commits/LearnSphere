@@ -5,7 +5,7 @@
 import { checkEssays, checkPractice } from "./site-actions.js";
 
 export const GREETING =
-  "Hi! I'm LearnSphere's tutor. I can start a lesson, explain OpenLab's material, submit your practice answers and essays (you confirm each one), read your Learning Passport, and ask VerifyLab to confirm it is genuine.";
+  "Hi! I'm LearnSphere's tutor. Pick a lesson and I'll start it: earthquakes, natural selection, or how polls go wrong. I can explain the material, hand in your answers once you confirm, and ask VerifyLab whether your Passport is genuine. I won't write your essay. Nice try, though.";
 
 export const DIALOGS = {
   submit_practice: {
