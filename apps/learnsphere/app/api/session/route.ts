@@ -1,3 +1,4 @@
+import { inWords } from "@learnsphere/protocol";
 import { startSession } from "@/lib/orchestrator";
 
 export async function POST(req: Request) {
@@ -7,6 +8,6 @@ export async function POST(req: Request) {
     const s = await startSession(body.competencyId, body.tour === true);
     return Response.json({ id: s.id });
   } catch (e) {
-    return Response.json({ error: String(e) }, { status: 502 });
+    return Response.json({ error: inWords(e) }, { status: 502 });
   }
 }

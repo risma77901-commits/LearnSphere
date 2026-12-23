@@ -32,13 +32,7 @@ export function Refusal({ protocol, competency }: { protocol: string; competency
         body: JSON.stringify({ protocol, messageId: "msg_demo", from: "learnsphere", to: "verifylab", intent: "assessment.scenarios", reason: "Trying to slip in the answer key.", sentAt: new Date().toISOString(), payload }),
       });
       const body = (await res.json()) as AgentReply;
-      let message = body.error?.message ?? "Accepted";
-      try {
-        message = (JSON.parse(message) as { message: string }[]).map((m) => m.message).join(" ");
-      } catch {
-        // Already plain text.
-      }
-      setReply({ status: res.status, message });
+      setReply({ status: res.status, message: body.error?.message ?? "Accepted" });
     } catch {
       setReply({ status: 0, message: "No answer. Is this page offline?" });
     }

@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { createPrivateKey, createPublicKey, generateKeyPairSync, sign } from "node:crypto";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import {
   AgentCard,
@@ -9,7 +11,9 @@ import {
   ScenarioRequest,
   canonicalJson,
   didDocument,
+  fetchAgentCard,
   fromMultikey,
+  handleAgentRequest,
   issueCredential,
   passportLink,
   proofFits,
@@ -146,6 +150,20 @@ test("any site can have an agent card, whatever its name", () => {
   const card = { protocol: PROTOCOL_VERSION, id: "city-museum", name: "City Museum", description: "", url: SITE, endpoint: `${SITE}/agent`, intents: ["activity.request"], publicKeys: [] };
   assert.equal(AgentCard.safeParse(card).success, true);
   assert.equal(AgentCard.safeParse({ ...card, id: "<b>museum</b>" }).success, false);
+});
+
+test("problems between two sites are told in words, not as a list of schema issues", async (t) => {
+  let card: object = { protocol: "learnsphere-agent/0.1" };
+  const server = createServer((_req, res) => res.end(JSON.stringify(card))).listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await new Promise((ready) => server.once("listening", ready));
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  await assert.rejects(fetchAgentCard(url), { message: `${url.slice(7)} speaks learnsphere-agent/0.1, this site speaks ${PROTOCOL_VERSION}` });
+
+  const message = { protocol: PROTOCOL_VERSION, messageId: "msg_1", from: "learnsphere", to: "city-museum", intent: "activity.request", reason: "Test", sentAt: "", payload: { level: "initial", answerKey: {} } };
+  const refused = await handleAgentRequest(new Request(url, { method: "POST", body: JSON.stringify(message) }), "city-museum", newKeys("city-museum"), { "activity.request": () => ({}) });
+  assert.equal(refused.status, 400);
+  assert.match((await refused.json()).error.message, /^competency: [^[{]+$/);
 });
 
 test("the lines at the bottom of the card have the check digits of a travel passport", () => {

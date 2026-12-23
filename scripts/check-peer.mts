@@ -14,6 +14,7 @@ import {
   PROTOCOL_VERSION,
   fetchAgentCard,
   findCompetency,
+  inWords,
   keyFor,
   newId,
   verifyCredential,
@@ -34,12 +35,6 @@ function report(ok: boolean, what: string, why?: string) {
   return ok;
 }
 
-/** An error in words: schema errors as "field: problem". */
-function explain(e: unknown): string {
-  const issues = (e as { issues?: { path: PropertyKey[]; message: string }[] }).issues;
-  return issues ? issues.map((i) => `${i.path.join(".") || "all of it"}: ${i.message}`).join("; ") : e instanceof Error ? e.message : String(e);
-}
-
 /** Post a message exactly as given, so that forbidden ones can be tried too. */
 async function post(card: AgentCard, intent: Intent, payload: unknown): Promise<{ status: number; reply?: AgentReply }> {
   const message = { protocol: PROTOCOL_VERSION, messageId: newId("msg"), from: "learnsphere", to: card.id, intent, reason: "Checking the contract before connecting.", sentAt: new Date().toISOString(), payload };
@@ -55,7 +50,7 @@ async function ask<I extends Intent>(card: AgentCard, intent: I, payload: unknow
     return undefined;
   }
   const parsed = IntentSchemas[intent].response.safeParse(reply.payload);
-  if (!report(parsed.success, `${intent}: ${parsed.success ? describe(parsed.data as Response_<I>) : "fits the schema"}`, parsed.error && explain(parsed.error))) return undefined;
+  if (!report(parsed.success, `${intent}: ${parsed.success ? describe(parsed.data as Response_<I>) : "fits the schema"}`, parsed.error && inWords(parsed.error))) return undefined;
   const key = reply.signature && keyFor(card, reply.signature);
   report(!!key && (await verifySignature(reply.payload, reply.signature!, key)), `${intent}: signed with a key on the card`, "LearnSphere throws away replies whose signature doesn't fit.");
   return { data: parsed.data as Response_<I>, raw: reply.payload };
@@ -134,7 +129,7 @@ try {
   if (lab) await checkLab(card, topic);
   if (examiner) await checkExaminer(card, topic);
 } catch (e) {
-  report(false, `agent card at ${positionals[0]}`, explain(e));
+  report(false, `agent card at ${positionals[0]}`, inWords(e));
 }
 console.log(failed ? `\n${plural(failed, "thing")} to fix.` : "\nReady to connect.");
 process.exit(failed ? 1 : 0);

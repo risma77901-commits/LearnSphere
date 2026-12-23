@@ -1,6 +1,7 @@
 import {
   fetchAgentCard,
   findCompetency,
+  inWords,
   keyFor,
   newId,
   sendAgentMessage,
@@ -26,9 +27,9 @@ async function call<I extends Intent>(
   reason: string,
   payload: Parameters<typeof sendAgentMessage<I>>[0]["payload"],
 ) {
-  const base = to === "openlab" ? OPENLAB_URL : VERIFYLAB_URL;
+  const partner = to === "openlab" ? { name: "OpenLab", url: OPENLAB_URL } : { name: "VerifyLab", url: VERIFYLAB_URL };
   try {
-    const card = await fetchAgentCard(base);
+    const card = await fetchAgentCard(partner.url);
     const res = await sendAgentMessage({ endpoint: card.endpoint, from: "learnsphere", to: card.id, intent, reason, payload });
     const key = res.signature && keyFor(card, res.signature);
     if (!key || !verifyPayload(res.reply.payload, res.signature!, key)) throw new Error(`The reply from ${card.name} is not signed with its published key.`);
@@ -46,8 +47,8 @@ async function call<I extends Intent>(
     });
     return res;
   } catch (e) {
-    addTrace(s, { kind: "call", from: "learnsphere", to, intent, reason, status: "error", detail: String(e), sent: payload });
-    throw e;
+    addTrace(s, { kind: "call", from: "learnsphere", to, intent, reason, status: "error", detail: inWords(e), sent: payload });
+    throw new Error(`${partner.name} didn’t give an answer we can use. Please try again in a minute. (${inWords(e)})`, { cause: e });
   }
 }
 

@@ -1,5 +1,5 @@
 import { AgentMessage, IntentSchemas, type Intent, type PeerId } from "./schemas";
-import { buildError, buildReply } from "./messaging";
+import { buildError, buildReply, inWords } from "./messaging";
 import { signPayload, type AgentKeys } from "./signing";
 import type { z } from "zod";
 
@@ -28,7 +28,7 @@ export async function handleAgentRequest(
   }
   const parsed = AgentMessage.safeParse(raw);
   if (!parsed.success) {
-    return Response.json(buildError(self, "unknown", "bad_envelope", parsed.error.message), { status: 400 });
+    return Response.json(buildError(self, "unknown", "bad_envelope", inWords(parsed.error)), { status: 400 });
   }
   const msg = parsed.data;
   if (msg.to !== self) {
@@ -40,12 +40,12 @@ export async function handleAgentRequest(
   }
   const payload = IntentSchemas[msg.intent].request.safeParse(msg.payload);
   if (!payload.success) {
-    return Response.json(buildError(self, msg.messageId, "bad_payload", payload.error.message), { status: 400 });
+    return Response.json(buildError(self, msg.messageId, "bad_payload", inWords(payload.error)), { status: 400 });
   }
   try {
     const out = await handler(payload.data, msg);
     return Response.json(buildReply(self, msg.messageId, out, signPayload(out, keys)));
   } catch (e) {
-    return Response.json(buildError(self, msg.messageId, "handler_error", String(e)), { status: 500 });
+    return Response.json(buildError(self, msg.messageId, "handler_error", inWords(e)), { status: 500 });
   }
 }

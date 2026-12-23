@@ -200,7 +200,7 @@ export function LearnView({ id }: { id: string }) {
           )}
           {err && (
             <p className="problem" role="alert">
-              {err.replace(/^Error: /, "")}
+              {err}
             </p>
           )}
           {s.stage === "practice" && passport.result && <SecondLesson passport={passport} href={`/passport/${s.id}`} />}

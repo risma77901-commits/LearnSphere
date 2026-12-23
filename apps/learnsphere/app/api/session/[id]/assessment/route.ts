@@ -1,4 +1,4 @@
-import { GradeRequest } from "@learnsphere/protocol";
+import { GradeRequest, inWords } from "@learnsphere/protocol";
 import { submitEssays, withSave } from "@/lib/orchestrator";
 import { getSession } from "@/lib/store";
 
@@ -13,11 +13,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     return Response.json({ error: `This session is at the ${s.stage} stage, so essays cannot be submitted now.`, session: s }, { status: 409 });
   }
   const body = GradeRequest.pick({ answers: true }).safeParse(await req.json().catch(() => null));
-  if (!body.success) return Response.json({ error: `Bad essay submission: ${body.error.message}`, session: s }, { status: 400 });
+  if (!body.success) return Response.json({ error: `Bad essay submission: ${inWords(body.error)}`, session: s }, { status: 400 });
   try {
     await withSave(s, () => submitEssays(s, body.data.answers));
     return Response.json(s);
   } catch (e) {
-    return Response.json({ error: String(e), session: s }, { status: 502 });
+    return Response.json({ error: inWords(e), session: s }, { status: 502 });
   }
 }
